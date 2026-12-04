@@ -1,7 +1,10 @@
 import { invoke } from "@tauri-apps/api/core";
 import { t } from "./i18n";
 
-/** VIA command IDs (see QMK quantum/via.h, protocol v12). */
+/**
+ * Command IDs of QMK's live-configuration protocol, version 12
+ * (defined in QMK's quantum/via.h).
+ */
 export const Cmd = {
   GetProtocolVersion: 0x01,
   GetKeyboardValue: 0x02,
@@ -59,12 +62,12 @@ export const disconnect = () => invoke<void>("disconnect");
 const hex2 = (n: number) => `0x${n.toString(16).padStart(2, "0")}`;
 
 async function send(data: number[]): Promise<number[]> {
-  const res = await invoke<number[]>("via_send", { data });
+  const res = await invoke<number[]>("hid_send", { data });
   if (res[0] === Cmd.Unhandled) {
-    throw new Error(t("via.unsupported", { cmd: hex2(data[0]) }));
+    throw new Error(t("protocol.unsupported", { cmd: hex2(data[0]) }));
   }
   if (res[0] !== data[0]) {
-    throw new Error(t("via.unexpected", { res: hex2(res[0]), cmd: hex2(data[0]) }));
+    throw new Error(t("protocol.unexpected", { res: hex2(res[0]), cmd: hex2(data[0]) }));
   }
   return res;
 }

@@ -1,6 +1,6 @@
 /**
  * Minimal parser for the KLE (keyboard-layout-editor.com) layouts used in
- * VIA definitions. VIA puts "row,col" in the top-left legend (label 0) and
+ * keyboard definitions. Definitions put "row,col" in the top-left legend (label 0) and
  * "optionGroup,choice" in the bottom-right legend (label 8).
  */
 
@@ -95,7 +95,7 @@ export function parseKle(rows: unknown[]): KleKey[] {
 
 /**
  * Keeps only the keys for the chosen layout options and moves alternative
- * choices onto the position of choice 0, like VIA does.
+ * choices onto the position of choice 0, as the layout intends.
  */
 export function arrangeKeys(keys: KleKey[], choices: number[]): KleKey[] {
   const origin = (group: number, choice: number) => {
