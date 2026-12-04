@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { PickerGroup, keycodeHelp, keycodeLabel, keycodeName, parseKeycode } from "../keycodes";
-import { Button, CardTitle, Input, Muted, Tab } from "./ui";
+import { PickerGroup, isMacroKeycode, keycodeHelp, keycodeLabel, keycodeName, parseKeycode } from "../keycodes";
+import { Button, CardTitle, InDevelopmentBadge, Input, Muted, Tab } from "./ui";
 import { t, useLang } from "../i18n";
+import { CheckIcon } from "./icons";
 
 interface Props {
   groups: PickerGroup[];
@@ -23,6 +24,11 @@ export function KeycodePicker({ groups, custom, disabled, onPick }: Props) {
       setError(t("picker.unknown"));
       return;
     }
+    // Macros are still in development (same as the disabled Macro category).
+    if (isMacroKeycode(code)) {
+      setError(t("picker.macroInDevelopment"));
+      return;
+    }
     setError("");
     onPick(code);
   };
@@ -33,13 +39,20 @@ export function KeycodePicker({ groups, custom, disabled, onPick }: Props) {
 
       <div className="flex flex-wrap gap-2">
         {groups.map((g) => (
-          <Tab key={g.id} active={g.id === group.id} onClick={() => setActive(g.id)} className="px-3 py-1 text-xs">
+          <Tab
+            key={g.id}
+            active={g.id === group.id}
+            onClick={() => setActive(g.id)}
+            disabled={g.inDevelopment}
+            className="px-3 py-1 text-xs"
+          >
             {g.title}
+            {g.inDevelopment && <InDevelopmentBadge size="sm" />}
           </Tab>
         ))}
       </div>
 
-      <div className="flex max-h-64 flex-wrap gap-1.5 overflow-y-auto rounded-xl border-2 border-ink bg-cream-200 p-3">
+      <div className="flex max-h-64 flex-wrap gap-1.5 scroll-slim overflow-y-auto rounded-xl border-2 border-ink bg-cream-200 p-3">
         {group.codes.map((code) => {
           const help = keycodeHelp(code);
           return (
@@ -73,6 +86,7 @@ export function KeycodePicker({ groups, custom, disabled, onPick }: Props) {
           />
         </label>
         <Button type="submit" variant="primary" disabled={disabled || !expr.trim()}>
+          <CheckIcon />
           {t("picker.apply")}
         </Button>
         {error && <span className="text-sm font-bold text-tomato">{error}</span>}
