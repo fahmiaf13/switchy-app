@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
-import * as via from "../via";
+import * as keyboard from "../protocol";
 import { decodeMacro, encodeMacro, splitMacroBuffer } from "../macro";
 import { Badge, Button, CardTitle, Muted, cx } from "./ui";
-import { t, useLang } from "../i18n";
+import { Message, t, useLang } from "../i18n";
+import { ChevronIcon, Dot, RefreshIcon, SaveIcon } from "./icons";
 
 interface Props {
   count: number;
-  onStatus: (msg: string) => void;
+  onStatus: (msg: Message) => void;
 }
 
 const errorMessage = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -24,14 +25,14 @@ export function MacroEditor({ count, onStatus }: Props) {
 
   const load = async () => {
     try {
-      onStatus(t("macro.reading"));
-      const size = await via.getMacroBufferSize();
-      const buffer = await via.readMacroBuffer(size);
+      onStatus(() => t("macro.reading"));
+      const size = await keyboard.getMacroBufferSize();
+      const buffer = await keyboard.readMacroBuffer(size);
       const texts = splitMacroBuffer(buffer, count).map(decodeMacro);
       setBufferSize(size);
       setMacros(texts);
       setSaved(texts);
-      onStatus(t("macro.read", { n: count }));
+      onStatus(() => t("macro.read", { n: count }));
     } catch (e) {
       onStatus(`Error: ${errorMessage(e)}`);
     }
@@ -61,10 +62,10 @@ export function MacroEditor({ count, onStatus }: Props) {
     if (!macros) return;
     setSaving(true);
     try {
-      onStatus(t("macro.saving"));
-      await via.writeMacroBuffer(encoded.flatMap((m) => [...m.bytes, 0]));
+      onStatus(() => t("macro.saving"));
+      await keyboard.writeMacroBuffer(encoded.flatMap((m) => [...m.bytes, 0]));
       setSaved(macros);
-      onStatus(t("macro.saved"));
+      onStatus(() => t("macro.saved"));
     } catch (e) {
       onStatus(`Error: ${errorMessage(e)}`);
     } finally {
@@ -81,9 +82,11 @@ export function MacroEditor({ count, onStatus }: Props) {
         aside={
           <div className="flex gap-2">
             <Button onClick={load} disabled={saving}>
+              <RefreshIcon />
               {t("macro.reload")}
             </Button>
             <Button variant="primary" onClick={save} disabled={saving || hasError || used > bufferSize || !dirty}>
+              <SaveIcon />
               {t("macro.save")}
             </Button>
           </div>
@@ -101,8 +104,11 @@ export function MacroEditor({ count, onStatus }: Props) {
         </Muted>
       </div>
 
-      <details className="rounded-xl border-2 border-ink bg-cream-200 px-4 py-3">
-        <summary className="cursor-pointer font-extrabold">{t("macro.howTo")}</summary>
+      <details className="group rounded-xl border-2 border-ink bg-cream-200 px-4 py-3">
+        <summary className="flex cursor-pointer list-none items-center gap-2 font-extrabold [&::-webkit-details-marker]:hidden">
+          <ChevronIcon className="-rotate-90 transition-transform duration-150 group-open:rotate-0" />
+          {t("macro.howTo")}
+        </summary>
         <ul className="mt-3 flex flex-col gap-2 text-sm font-semibold">
           <li>
             <Code>{t("macro.help.textExample")}</Code> {t("macro.help.text")}
@@ -131,7 +137,12 @@ export function MacroEditor({ count, onStatus }: Props) {
           <div key={i} className="flex flex-col gap-1.5">
             <label htmlFor={`macro-${i}`} className="flex items-center gap-2">
               <Badge className="bg-mustard">M{i}</Badge>
-              {text !== saved[i] && <Muted className="text-xs">{t("macro.unsaved")}</Muted>}
+              {text !== saved[i] && (
+                <Muted className="flex items-center gap-1.5 text-xs">
+                  <Dot className="text-tomato" />
+                  {t("macro.unsaved")}
+                </Muted>
+              )}
             </label>
             <textarea
               id={`macro-${i}`}
