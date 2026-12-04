@@ -1,7 +1,7 @@
 /**
- * VIA macro text format <-> QMK dynamic macro bytes.
+ * Macro text format <-> QMK dynamic macro bytes.
  *
- * Text syntax (same idea as VIA):
+ * Text syntax:
  *   hello          types the text
  *   {KC_ENT}       tap a key
  *   {KC_LCTL,KC_C} chord: press all in order, release in reverse

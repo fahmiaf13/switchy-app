@@ -1,4 +1,4 @@
-/** VIA keyboard definition (the JSON files from the VIA keyboards repo). */
+/** Keyboard definition: the JSON file describing a keyboard's matrix, layout and menus. */
 import { t } from "./i18n";
 
 export type LayoutLabel = string | string[];
@@ -11,7 +11,7 @@ export interface ViaDefinition {
   keymap: unknown[];
   labels: LayoutLabel[];
   customKeycodes: string[];
-  /** VIA v3 custom UI menus (used for lighting effect names). */
+  /** Custom UI menus of v3 definitions (used for lighting effect names). */
   menus: unknown[];
 }
 
@@ -41,14 +41,27 @@ export function parseDefinition(raw: unknown): ViaDefinition {
   };
 }
 
-const storageKey = (vid: number, pid: number) => `myvia:definition:${vid}:${pid}`;
+const storageKey = (vid: number, pid: number) => `switchy:definition:${vid}:${pid}`;
+/** Key used before the app was named Switchy; migrated on first read. */
+const legacyStorageKey = (vid: number, pid: number) => `myvia:definition:${vid}:${pid}`;
 
 export function storeDefinition(raw: unknown, def: ViaDefinition) {
   localStorage.setItem(storageKey(def.vendorId, def.productId), JSON.stringify(raw));
 }
 
-export function loadStoredDefinition(vid: number, pid: number): ViaDefinition | null {
+/** Reads the saved definition JSON, moving it from the legacy key if needed. */
+function readStored(vid: number, pid: number): string | null {
   const json = localStorage.getItem(storageKey(vid, pid));
+  if (json !== null) return json;
+  const legacy = localStorage.getItem(legacyStorageKey(vid, pid));
+  if (legacy === null) return null;
+  localStorage.setItem(storageKey(vid, pid), legacy);
+  localStorage.removeItem(legacyStorageKey(vid, pid));
+  return legacy;
+}
+
+export function loadStoredDefinition(vid: number, pid: number): ViaDefinition | null {
+  const json = readStored(vid, pid);
   if (!json) return null;
   try {
     return parseDefinition(JSON.parse(json));
@@ -59,11 +72,12 @@ export function loadStoredDefinition(vid: number, pid: number): ViaDefinition | 
 
 export function forgetDefinition(vid: number, pid: number) {
   localStorage.removeItem(storageKey(vid, pid));
+  localStorage.removeItem(legacyStorageKey(vid, pid));
 }
 
 // ---- Layout options ----------------------------------------------------------
 // Each option takes ceil(log2(choices)) bits; the first option is the most
-// significant, the last option sits in the lowest bits (same packing as VIA).
+// significant, the last option sits in the lowest bits (the packing the firmware expects).
 
 export const choiceNames = (label: LayoutLabel): string[] => (typeof label === "string" ? [t("def.no"), t("def.yes")] : label.slice(1));
 export const optionTitle = (label: LayoutLabel): string => (typeof label === "string" ? label : label[0]);
