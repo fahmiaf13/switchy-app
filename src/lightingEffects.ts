@@ -3,8 +3,8 @@
  *
  * QMK numbers effects only among those compiled into the firmware, so these
  * built-in lists are exact only when every effect is enabled. A keyboard's
- * VIA definition (menus) takes priority because it matches its firmware.
- * Value 0 means "off" in the VIA protocol.
+ * definition (menus) takes priority because it matches its firmware.
+ * Value 0 means "off" in the protocol.
  */
 
 export interface EffectOption {
@@ -82,7 +82,18 @@ const RGBLIGHT = [
   ...[1, 2, 3, 4, 5, 6].map((n) => `twinkle_${n}`),
 ];
 
-const toOptions = (names: string[]): EffectOption[] => names.map((label, value) => ({ label, value }));
+const ACRONYMS = new Set(["rgb", "led", "hsv"]);
+
+/** "solid_reactive_simple" / "solid reactive simple" → "Solid Reactive Simple". */
+export const titleCase = (name: string) =>
+  name
+    .trim()
+    .split(/[\s_]+/)
+    .filter(Boolean)
+    .map((w) => (ACRONYMS.has(w.toLowerCase()) ? w.toUpperCase() : w[0].toUpperCase() + w.slice(1)))
+    .join(" ");
+
+const toOptions = (names: string[]): EffectOption[] => names.map((label, value) => ({ label: titleCase(label), value }));
 
 export const BUILTIN_EFFECTS: Record<number, EffectOption[]> = {
   3: toOptions(RGB_MATRIX),
@@ -90,7 +101,7 @@ export const BUILTIN_EFFECTS: Record<number, EffectOption[]> = {
 };
 
 /**
- * Looks through a VIA v3 definition's `menus` for the effect dropdown of a
+ * Looks through a v3 keyboard definition's `menus` for the effect dropdown of a
  * channel: a control whose content is [id, channel, 2] and that has options.
  * Options are either strings (value = index) or [label, value] pairs.
  */
@@ -108,8 +119,8 @@ export function effectsFromMenus(menus: unknown, channel: number): EffectOption[
     if (Array.isArray(c) && c.length >= 3 && c[1] === channel && c[2] === 2 && Array.isArray(n.options)) {
       const opts = n.options
         .map((o, i): EffectOption | null => {
-          if (typeof o === "string") return { label: o, value: i };
-          if (Array.isArray(o) && typeof o[0] === "string" && typeof o[1] === "number") return { label: o[0], value: o[1] };
+          if (typeof o === "string") return { label: titleCase(o), value: i };
+          if (Array.isArray(o) && typeof o[0] === "string" && typeof o[1] === "number") return { label: titleCase(o[0]), value: o[1] };
           return null;
         })
         .filter((o): o is EffectOption => o !== null);
