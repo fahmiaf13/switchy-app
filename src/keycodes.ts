@@ -1,5 +1,5 @@
 /**
- * QMK keycodes as used by VIA protocol v12 (QMK ≥ 0.19).
+ * QMK keycodes as used by the live-configuration protocol v12 (QMK ≥ 0.19).
  * Names follow QMK; labels are the short text shown on key caps.
  */
 import { t, Key } from "./i18n";
@@ -158,6 +158,9 @@ const LAYER_FNS: [string, number][] = [
 ];
 const QK_ONE_SHOT_MOD = 0x52a0;
 const QK_MACRO = 0x7700;
+
+/** Dynamic macro keys M0–M31. */
+export const isMacroKeycode = (code: number) => code >= QK_MACRO && code < QK_MACRO + 32;
 const QK_KB = 0x7e00;
 
 const MOD_BITS: Record<string, number> = {
@@ -306,6 +309,8 @@ export interface PickerGroup {
   id: string;
   title: string;
   codes: number[];
+  /** Shown but not selectable yet (feature still in development). */
+  inDevelopment?: boolean;
 }
 
 const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
@@ -326,11 +331,83 @@ export function pickerGroups(layerCount: number, macroCount: number, custom: str
     },
     { id: "lighting", title: t("group.lighting"), codes: [...range(0x7820, 0x782a), ...range(0x7800, 0x7806)] },
   ];
-  if (macroCount > 0) groups.push({ id: "macro", title: t("group.macro"), codes: range(QK_MACRO, QK_MACRO + macroCount - 1) });
   groups.push({
     id: "special",
     title: t("group.special"),
     codes: [...range(0x7c00, 0x7c03), ...custom.slice(0, 64).map((_, i) => QK_KB + i)],
   });
+  // Macros are still in development: listed last and disabled, like the Macro tab.
+  if (macroCount > 0) {
+    groups.push({ id: "macro", title: t("group.macro"), codes: range(QK_MACRO, QK_MACRO + macroCount - 1), inDevelopment: true });
+  }
   return groups;
+}
+
+// ---- Physical keys ------------------------------------------------------------
+
+const EVENT_CODES: Record<number, string> = {
+  0x28: "Enter",
+  0x29: "Escape",
+  0x2a: "Backspace",
+  0x2b: "Tab",
+  0x2c: "Space",
+  0x2d: "Minus",
+  0x2e: "Equal",
+  0x2f: "BracketLeft",
+  0x30: "BracketRight",
+  0x31: "Backslash",
+  0x33: "Semicolon",
+  0x34: "Quote",
+  0x35: "Backquote",
+  0x36: "Comma",
+  0x37: "Period",
+  0x38: "Slash",
+  0x39: "CapsLock",
+  0x46: "PrintScreen",
+  0x47: "ScrollLock",
+  0x48: "Pause",
+  0x49: "Insert",
+  0x4a: "Home",
+  0x4b: "PageUp",
+  0x4c: "Delete",
+  0x4d: "End",
+  0x4e: "PageDown",
+  0x4f: "ArrowRight",
+  0x50: "ArrowLeft",
+  0x51: "ArrowDown",
+  0x52: "ArrowUp",
+  0x53: "NumLock",
+  0x54: "NumpadDivide",
+  0x55: "NumpadMultiply",
+  0x56: "NumpadSubtract",
+  0x57: "NumpadAdd",
+  0x58: "NumpadEnter",
+  0x62: "Numpad0",
+  0x63: "NumpadDecimal",
+  0x64: "IntlBackslash",
+  0x65: "ContextMenu",
+  0xe0: "ControlLeft",
+  0xe1: "ShiftLeft",
+  0xe2: "AltLeft",
+  0xe3: "MetaLeft",
+  0xe4: "ControlRight",
+  0xe5: "ShiftRight",
+  0xe6: "AltRight",
+  0xe7: "MetaRight",
+  0x7c16: "Escape", // QK_GESC
+};
+
+/**
+ * The browser KeyboardEvent.code a keycode produces, so key presses on the
+ * real keyboard can be matched to matrix positions. Mod-tap / layer-tap keys
+ * count as their tap key. Returns null for keys with no such code (layers…).
+ */
+export function eventCodeFor(code: number): string | null {
+  if (code >= 0x2000 && code <= 0x4fff) code &= 0xff; // MT(), LT()
+  if (code >= 0x04 && code <= 0x1d) return `Key${String.fromCharCode(65 + code - 0x04)}`;
+  if (code >= 0x1e && code <= 0x27) return `Digit${(code - 0x1e + 1) % 10}`;
+  if (code >= 0x3a && code <= 0x45) return `F${code - 0x3a + 1}`;
+  if (code >= 0x68 && code <= 0x73) return `F${code - 0x68 + 13}`;
+  if (code >= 0x59 && code <= 0x61) return `Numpad${code - 0x59 + 1}`;
+  return EVENT_CODES[code] ?? null;
 }

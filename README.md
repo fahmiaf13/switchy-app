@@ -1,8 +1,63 @@
-# Tauri + React + Typescript
+# Switchy
 
-This template should help get you started developing with Tauri, React and Typescript in Vite.
+A desktop configurator for keyboards running [QMK](https://qmk.fm) firmware. Remap keys and tune RGB lighting with a live preview, in English or Indonesian, without reflashing the keyboard.
 
-## Recommended IDE Setup
+Built with Tauri 2 (Rust) and React 19 + Tailwind CSS 4.
 
-- [VS Code](https://code.visualstudio.com/) + [Tauri](https://marketplace.visualstudio.com/items?itemName=tauri-apps.tauri-vscode) + [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer)
-"# switchy-app" 
+## Features
+
+- **Keymap**: edit every layer on your keyboard's real layout (from its definition file) or on a plain row × column grid. Pick keycodes from categories or type any QMK expression, e.g. `LT(1, KC_SPC)`, `MT(MOD_LCTL, KC_A)`, `LSFT(KC_1)`.
+- **Lighting**: brightness, effect, speed and colour for RGB Matrix, RGB Light (underglow), LED Matrix and Backlight, with an animated preview of the effect. The preview mirrors what you type on the real keyboard.
+- **Safe changes**: lighting changes show on the keyboard right away but stay temporary until you click **Save**; they are undone on **Revert**, on disconnect and when you close the app.
+- **Hotplug**: keyboards appear and disappear from the device list as you plug and unplug them.
+- **Macros**: in development (the tab is visible but disabled).
+
+## Requirements
+
+- A QMK keyboard whose firmware can be configured live over USB (dynamic keymap over raw HID, protocol v12 / QMK 0.19 or newer), connected with a **USB** cable.
+- To build: [Node.js](https://nodejs.org) 20+, [pnpm](https://pnpm.io), [Rust](https://rustup.rs) (stable) and the [Tauri prerequisites](https://tauri.app/start/prerequisites/) for your OS (on Windows: WebView2 and the MSVC build tools).
+
+## Development
+
+```sh
+pnpm install
+pnpm tauri dev      # run the app with hot reload
+pnpm test           # unit tests (Vitest)
+pnpm tauri build    # release build and installer in src-tauri/target/release/bundle
+```
+
+`pnpm dev` alone starts only the web UI in a browser. It cannot talk to keyboards, because HID access lives in the Rust backend.
+
+## Project structure
+
+```
+src/                    React frontend
+  App.tsx               devices, tabs, keymap screen
+  protocol.ts           keyboard protocol commands (sent to Rust as raw 32-byte reports)
+  keycodes.ts           QMK keycode names, parser and picker groups
+  kle.ts                KLE layout parser for keyboard definitions
+  definition.ts         keyboard definition parsing, layout options, saved definitions
+  lightingSession.ts    lighting send queue, unsaved-change tracking, revert
+  effectSim.ts          simulation of QMK lighting effects for the preview
+  i18n.ts               English and Indonesian text
+  components/           UI (keyboard view, keycode picker, lighting panel, icons…)
+  *.test.ts             unit tests
+src-tauri/              Rust backend
+  src/hid.rs            Raw HID transport (usage page 0xFF60, usage 0x61)
+  src/lib.rs            app setup, splash screen, window sizing
+  tauri.conf.json       windows, CSP and bundle settings
+splashscreen.html       splash window (script in src/splash.ts)
+```
+
+## Notes
+
+- **Keyboard definitions**: load your keyboard's definition `.json` (usually provided by its maker) to see its physical layout and the effect names its firmware uses. It is remembered per vendor/product ID.
+- **Effect names**: QMK numbers effects only among those compiled into the firmware. Switchy checks how many effects the firmware has and warns when the definition's list does not match.
+- **Typing-reactive effects** (Solid Reactive, Splash…) stay dark until keys are pressed, both on the keyboard and in the preview.
+- **Icons**: Phosphor icons from [Iconify](https://iconify.design), bundled at build time with `@iconify/tailwind4` (no network needed).
+- **Security**: the app ships with a strict Content Security Policy (see `tauri.conf.json`); scripts load only from the app itself.
+
+## Troubleshooting
+
+- **Keyboard not listed**: use a USB cable (live configuration does not work over Bluetooth or 2.4 GHz), make sure the firmware supports live configuration, and close other configurator apps that talk to the keyboard at the same time (browser-based configurators, vendor software), since their replies can get mixed up.
+- **"Keyboard does not support command"**: the firmware uses an older protocol version, or that feature (e.g. a lighting type or macros) is not compiled in.

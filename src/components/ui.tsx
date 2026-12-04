@@ -1,14 +1,19 @@
+import { t } from "../i18n";
 import { ButtonHTMLAttributes, HTMLAttributes, InputHTMLAttributes, forwardRef } from "react";
 
 export const cx = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(" ");
 
 type Variant = "default" | "primary" | "dark" | "ghost";
 
+// Border colour and shadow live in each variant (not in the base classes), so
+// no button ever gets two conflicting utilities like border-ink + border-transparent.
+const raised = "border-ink shadow-pop-sm active:translate-x-[2px] active:translate-y-[2px] active:shadow-none";
 const variants: Record<Variant, string> = {
-  default: "bg-paper hover:bg-cream-200",
-  primary: "bg-mustard hover:bg-mustard-600",
-  dark: "bg-ink text-cream hover:bg-ink/85",
-  ghost: "border-transparent shadow-none bg-transparent hover:bg-cream-200",
+  default: `${raised} bg-paper hover:bg-cream-200`,
+  primary: `${raised} bg-mustard hover:bg-mustard-600`,
+  dark: `${raised} bg-ink text-cream hover:bg-ink/85`,
+  /** Quiet text button: no border or shadow until hovered. */
+  ghost: "border-transparent bg-transparent text-ink-soft hover:border-ink hover:bg-cream-200 hover:text-ink",
 };
 
 export function Button({
@@ -20,9 +25,8 @@ export function Button({
     <button
       {...props}
       className={cx(
-        "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border-2 border-ink px-3.5 py-1.5 text-sm font-extrabold",
-        "shadow-pop-sm transition-all duration-100 select-none",
-        "active:translate-x-[2px] active:translate-y-[2px] active:shadow-none",
+        "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border-2 px-3.5 py-1.5 text-sm font-extrabold",
+        "transition-all duration-100 select-none",
         "disabled:pointer-events-none disabled:opacity-40",
         variants[variant],
         className,
@@ -71,5 +75,19 @@ export function Badge({ className, ...props }: HTMLAttributes<HTMLSpanElement>) 
       {...props}
       className={cx("inline-flex items-center rounded-full border-2 border-ink bg-cream-200 px-2.5 py-0.5 text-xs font-extrabold", className)}
     />
+  );
+}
+
+/** "In development" pill for features that are visible but not usable yet. */
+export function InDevelopmentBadge({ size = "md" }: { size?: "sm" | "md" }) {
+  return (
+    <span
+      className={cx(
+        "ml-1 rounded-full border-2 border-ink bg-cream-300 py-px leading-tight font-extrabold tracking-wide whitespace-nowrap text-ink uppercase",
+        size === "sm" ? "px-1.5 text-[9px]" : "px-2 text-[10px]",
+      )}
+    >
+      {t("tab.inDevelopment")}
+    </span>
   );
 }

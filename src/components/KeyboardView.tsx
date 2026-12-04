@@ -19,20 +19,36 @@ interface Props {
 
 const isSelected = (sel: Pos | null, row: number, col: number) => sel?.row === row && sel?.col === col;
 
+/** Dark keycaps like the lighting preview; the selected key glows like a lit LED. */
 function keyClass(selected: boolean, code: number | undefined) {
   return cx(
-    "cursor-pointer overflow-hidden rounded-lg border-2 border-b-[5px] border-ink p-0.5 text-[11px] leading-tight font-extrabold whitespace-pre-line break-words",
-    "transition-[transform,background-color] duration-100 hover:-translate-y-0.5 active:translate-y-0.5",
-    selected ? "z-10 bg-mustard ring-4 ring-mustard/50" : code === 0x0001 ? "bg-cream-300 text-ink-soft" : "bg-paper hover:bg-cream-200",
+    "group cursor-pointer overflow-hidden rounded-[8px] p-0.5 text-[11px] leading-tight font-extrabold whitespace-pre-line break-words outline-none",
+    "transition-[transform,background-color,box-shadow] duration-100 hover:-translate-y-0.5 active:translate-y-0.5",
+    "focus-visible:ring-2 focus-visible:ring-cream",
+    selected
+      ? "z-10 bg-mustard text-ink shadow-[0_0_18px_4px_rgba(251,192,78,0.55)]"
+      : code === 0x0001
+        ? "bg-[#2b2620] text-cream/35 hover:bg-[#3a332b]"
+        : "bg-[#2b2620] text-cream hover:bg-[#3a332b]",
   );
 }
 
-/** The keyboard "plate": dark rounded base like the logo's switch body. */
-function Plate({ children }: { children: React.ReactNode }) {
-  return <div className="overflow-auto rounded-2xl border-[3px] border-ink bg-ink p-4 shadow-pop">{children}</div>;
+/** Keycap face: the slightly lighter top surface plus the legend. */
+function KeyFace({ label }: { label: string }) {
+  return (
+    <>
+      <span aria-hidden className="pointer-events-none absolute inset-x-[10%] top-[8%] h-[68%] rounded-[6px] bg-white/[0.07]" />
+      <span className="relative">{label}</span>
+    </>
+  );
 }
 
-/** Physical layout from a VIA definition. */
+/** The keyboard plate, same as the lighting preview. */
+function Plate({ children }: { children: React.ReactNode }) {
+  return <div className="overflow-auto rounded-2xl border-[3px] border-ink bg-[#1e1a14] p-4 shadow-pop">{children}</div>;
+}
+
+/** Physical layout from a keyboard definition. */
 export function KeyboardView({ keys, layerMap, selected, onSelect, custom }: Props & { keys: KleKey[] }) {
   useLang();
   const b = layoutBounds(keys);
@@ -56,7 +72,7 @@ export function KeyboardView({ keys, layerMap, selected, onSelect, custom }: Pro
                 transformOrigin: `${(k.rx - k.x) * U}px ${(k.ry - k.y) * U}px`,
               }}
             >
-              {code === undefined ? "?" : keycodeLabel(code, custom)}
+              <KeyFace label={code === undefined ? "?" : keycodeLabel(code, custom)} />
             </button>
           );
         })}
@@ -75,11 +91,11 @@ export function MatrixView({ layerMap, selected, onSelect, custom }: Props) {
           r.map((code, col) => (
             <button
               key={`${row}-${col}`}
-              className={cx("h-[52px]", keyClass(isSelected(selected, row, col), code))}
+              className={cx("relative h-[52px]", keyClass(isSelected(selected, row, col), code))}
               title={`[${row},${col}] ${keycodeName(code, custom)}`}
               onClick={() => onSelect({ row, col })}
             >
-              {keycodeLabel(code, custom)}
+              <KeyFace label={keycodeLabel(code, custom)} />
             </button>
           )),
         )}

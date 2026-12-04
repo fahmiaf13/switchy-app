@@ -5,41 +5,104 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Switchy</title>
     <link rel="stylesheet" href="/src/index.css" />
+    <style>
+      /* Keycaps light up one after another, like the lighting preview. */
+      .cap {
+        background: #2b2620;
+        animation: cap-glow 2.1s ease-in-out infinite;
+        animation-delay: calc(var(--i) * 0.14s);
+      }
+      @keyframes cap-glow {
+        0%,
+        55%,
+        100% {
+          background: #2b2620;
+          color: rgb(252 241 227 / 0.85);
+          box-shadow: none;
+        }
+        20% {
+          background: hsl(var(--h) 92% 62%);
+          color: #1e1a14;
+          box-shadow: 0 0 14px 3px hsl(var(--h) 92% 62% / 0.65);
+        }
+      }
+      /* Keycap top surface, same as the app's keycaps. */
+      .cap::before {
+        content: "";
+        position: absolute;
+        inset: 8% 12% 26%;
+        border-radius: 5px;
+        background: rgb(255 255 255 / 0.08);
+      }
+      .dots::after {
+        content: "";
+        display: inline-block;
+        width: 1.2em;
+        text-align: left;
+        animation: dots 1.2s steps(4, end) infinite;
+      }
+      @keyframes dots {
+        0% {
+          content: "";
+        }
+        25% {
+          content: ".";
+        }
+        50% {
+          content: "..";
+        }
+        75% {
+          content: "...";
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .cap,
+        .dots::after,
+        .animate-pop-in {
+          animation: none;
+        }
+        .dots::after {
+          content: "…";
+        }
+      }
+    </style>
   </head>
   <body class="h-screen overflow-hidden bg-transparent! select-none">
     <div
       data-tauri-drag-region
-      class="animate-pop-in absolute inset-3 flex flex-col items-center justify-center gap-3 rounded-3xl border-[3px] border-ink bg-cream shadow-pop-lg"
+      class="animate-pop-in absolute inset-3 flex flex-col items-center justify-center gap-6 rounded-3xl border-[3px] border-ink bg-cream shadow-pop-lg"
     >
-      <img
-        src="/src/assets/logo.png"
-        alt=""
-        draggable="false"
-        class="animate-wobble pointer-events-none size-28 rounded-full border-[3px] border-ink shadow-pop"
-      />
-      <h1 class="pointer-events-none mt-2 text-3xl font-black tracking-tight text-ink">
-        <span class="inline-block -rotate-2 rounded-lg border-2 border-ink bg-mustard px-3 py-0.5 shadow-pop-sm">Switchy</span>
-      </h1>
-      <p id="splash-text" class="pointer-events-none text-sm font-bold text-ink-soft">Loading configurator…</p>
+      <!-- Same header as the app -->
+      <div class="pointer-events-none flex items-center gap-3">
+        <img src="/src/assets/logo.png" alt="" draggable="false" class="size-16 rounded-full border-[3px] border-ink shadow-pop-sm" />
+        <div>
+          <h1 class="text-3xl leading-none font-black tracking-tight text-ink">
+            <span class="inline-block -rotate-2 rounded-lg border-2 border-ink bg-mustard px-2.5 py-0.5 shadow-pop-sm">Switchy</span>
+          </h1>
+          <p id="splash-subtitle" class="mt-1.5 text-xs font-semibold text-ink-soft">QMK keyboard configurator</p>
+        </div>
+      </div>
+
+      <!-- A tiny keyboard spelling the name; its LEDs sweep while loading. -->
       <div
+        class="pointer-events-none flex gap-1.5 rounded-xl border-[3px] border-ink bg-[#1e1a14] p-2 shadow-pop"
         role="progressbar"
         id="splash-progress"
         aria-label="Loading"
-        class="pointer-events-none mt-1 h-3.5 w-44 overflow-hidden rounded-full border-2 border-ink bg-paper"
       >
-        <div class="animate-slide h-full w-2/5 rounded-full bg-mustard"></div>
+        <span class="cap relative flex size-9 items-center justify-center rounded-[7px] text-sm font-black" style="--i: 0; --h: 0">S</span>
+        <span class="cap relative flex size-9 items-center justify-center rounded-[7px] text-sm font-black" style="--i: 1; --h: 30">W</span>
+        <span class="cap relative flex size-9 items-center justify-center rounded-[7px] text-sm font-black" style="--i: 2; --h: 50">I</span>
+        <span class="cap relative flex size-9 items-center justify-center rounded-[7px] text-sm font-black" style="--i: 3; --h: 130">T</span>
+        <span class="cap relative flex size-9 items-center justify-center rounded-[7px] text-sm font-black" style="--i: 4; --h: 190">C</span>
+        <span class="cap relative flex size-9 items-center justify-center rounded-[7px] text-sm font-black" style="--i: 5; --h: 235">H</span>
+        <span class="cap relative flex size-9 items-center justify-center rounded-[7px] text-sm font-black" style="--i: 6; --h: 290">Y</span>
       </div>
-      <span class="pointer-events-none absolute bottom-3 text-xs font-bold text-ink-soft/70">v0.1.0</span>
+
+      <p id="splash-text" class="dots pointer-events-none text-sm font-bold text-ink-soft">Loading configurator</p>
+
+      <span id="splash-version" class="pointer-events-none absolute right-4 bottom-3 text-xs font-bold text-ink-soft/70"></span>
     </div>
-    <script>
-      // Same storage key as src/i18n.ts; English unless the user picked Indonesian.
-      try {
-        if (localStorage.getItem("switchy:lang") === "id") {
-          document.documentElement.lang = "id";
-          document.getElementById("splash-text").textContent = "Memuat konfigurator…";
-          document.getElementById("splash-progress").setAttribute("aria-label", "Memuat");
-        }
-      } catch (e) {}
-    </script>
+    <script type="module" src="/src/splash.ts"></script>
   </body>
 </html>
