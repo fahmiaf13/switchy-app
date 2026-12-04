@@ -1,7 +1,7 @@
 /**
  * The app's icon set: Phosphor "bold" icons from Iconify, chosen to match the
  * chunky, rounded sticker style. The @iconify/tailwind4 plugin turns each
- * `icon-[ph--name]` class into CSS at build time, so icons work offline and
+ * icon class below into CSS at build time, so icons work offline and
  * only the ones used here are bundled. Icons are masks filled with
  * currentColor, 16px by default; size them with Tailwind `size-*` classes.
  *
