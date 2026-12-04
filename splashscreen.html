@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en" class="bg-transparent!">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Switchy</title>
+    <link rel="stylesheet" href="/src/index.css" />
+  </head>
+  <body class="h-screen overflow-hidden bg-transparent! select-none">
+    <div
+      data-tauri-drag-region
+      class="animate-pop-in absolute inset-3 flex flex-col items-center justify-center gap-3 rounded-3xl border-[3px] border-ink bg-cream shadow-pop-lg"
+    >
+      <img
+        src="/src/assets/logo.png"
+        alt=""
+        draggable="false"
+        class="animate-wobble pointer-events-none size-28 rounded-full border-[3px] border-ink shadow-pop"
+      />
+      <h1 class="pointer-events-none mt-2 text-3xl font-black tracking-tight text-ink">
+        <span class="inline-block -rotate-2 rounded-lg border-2 border-ink bg-mustard px-3 py-0.5 shadow-pop-sm">Switchy</span>
+      </h1>
+      <p id="splash-text" class="pointer-events-none text-sm font-bold text-ink-soft">Loading configurator…</p>
+      <div
+        role="progressbar"
+        id="splash-progress"
+        aria-label="Loading"
+        class="pointer-events-none mt-1 h-3.5 w-44 overflow-hidden rounded-full border-2 border-ink bg-paper"
+      >
+        <div class="animate-slide h-full w-2/5 rounded-full bg-mustard"></div>
+      </div>
+      <span class="pointer-events-none absolute bottom-3 text-xs font-bold text-ink-soft/70">v0.1.0</span>
+    </div>
+    <script>
+      // Same storage key as src/i18n.ts; English unless the user picked Indonesian.
+      try {
+        if (localStorage.getItem("switchy:lang") === "id") {
+          document.documentElement.lang = "id";
+          document.getElementById("splash-text").textContent = "Memuat konfigurator…";
+          document.getElementById("splash-progress").setAttribute("aria-label", "Memuat");
+        }
+      } catch (e) {}
+    </script>
+  </body>
+</html>
