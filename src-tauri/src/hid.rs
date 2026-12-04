@@ -1,6 +1,6 @@
-//! Raw HID transport for VIA-compatible (QMK) keyboards.
+//! Raw HID transport for QMK keyboards that can be configured live over USB.
 //!
-//! VIA talks to keyboards over the Raw HID interface (usage page 0xFF60,
+//! The firmware exposes a Raw HID interface for this (usage page 0xFF60,
 //! usage 0x61) using fixed 32-byte reports.
 
 use hidapi::{HidApi, HidDevice};
@@ -8,8 +8,8 @@ use serde::Serialize;
 use std::ffi::CString;
 use std::sync::Mutex;
 
-pub const VIA_USAGE_PAGE: u16 = 0xFF60;
-pub const VIA_USAGE: u16 = 0x61;
+pub const RAW_HID_USAGE_PAGE: u16 = 0xFF60;
+pub const RAW_HID_USAGE: u16 = 0x61;
 pub const REPORT_SIZE: usize = 32;
 const READ_TIMEOUT_MS: i32 = 1000;
 
@@ -37,13 +37,13 @@ fn with_api<T>(state: &HidState, f: impl FnOnce(&mut HidApi) -> Result<T, String
     f(guard.as_mut().unwrap())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn list_devices(state: tauri::State<HidState>) -> Result<Vec<DeviceInfo>, String> {
     with_api(&state, |api| {
         api.refresh_devices().map_err(|e| e.to_string())?;
         Ok(api
             .device_list()
-            .filter(|d| d.usage_page() == VIA_USAGE_PAGE && d.usage() == VIA_USAGE)
+            .filter(|d| d.usage_page() == RAW_HID_USAGE_PAGE && d.usage() == RAW_HID_USAGE)
             .map(|d| DeviceInfo {
                 path: d.path().to_string_lossy().into_owned(),
                 vendor_id: d.vendor_id(),
@@ -55,7 +55,7 @@ pub fn list_devices(state: tauri::State<HidState>) -> Result<Vec<DeviceInfo>, St
     })
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn connect(state: tauri::State<HidState>, path: String) -> Result<(), String> {
     let device = with_api(&state, |api| {
         let c_path = CString::new(path).map_err(|e| e.to_string())?;
@@ -65,15 +65,15 @@ pub fn connect(state: tauri::State<HidState>, path: String) -> Result<(), String
     Ok(())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn disconnect(state: tauri::State<HidState>) -> Result<(), String> {
     *state.device.lock().map_err(|e| e.to_string())? = None;
     Ok(())
 }
 
-/// Sends one VIA command (up to 32 bytes) and returns the 32-byte response.
-#[tauri::command]
-pub fn via_send(state: tauri::State<HidState>, data: Vec<u8>) -> Result<Vec<u8>, String> {
+/// Sends one protocol command (up to 32 bytes) and returns the 32-byte response.
+#[tauri::command(async)]
+pub fn hid_send(state: tauri::State<HidState>, data: Vec<u8>) -> Result<Vec<u8>, String> {
     if data.is_empty() || data.len() > REPORT_SIZE {
         return Err(format!("command must be 1..={REPORT_SIZE} bytes"));
     }

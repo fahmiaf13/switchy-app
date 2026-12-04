@@ -1,7 +1,7 @@
 [package]
 name = "switchy"
 version = "0.1.0"
-description = "Switchy - konfigurator keyboard QMK/VIA"
+description = "Switchy - QMK keyboard configurator"
 authors = ["you"]
 edition = "2024"
 
