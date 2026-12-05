@@ -44,9 +44,7 @@ function App() {
     km.reset();
   };
 
-  const { devices, refresh } = useDevices({
-    run,
-    setStatus,
+  const { devices, scanning, scanError, refresh } = useDevices({
     connected,
     // The keyboard is gone: drop the connection without talking to it
     // (nothing can be reverted on a keyboard that is no longer there).
@@ -117,6 +115,8 @@ function App() {
         connected={connected}
         info={info}
         busy={busy}
+        scanning={scanning}
+        scanError={scanError}
         onRescan={refresh}
         onConnect={handleConnect}
         onDisconnect={handleDisconnect}

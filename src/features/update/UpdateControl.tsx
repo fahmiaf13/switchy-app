@@ -41,20 +41,20 @@ export function UpdateControl() {
   return (
     <>
       {update && state.kind !== "error" ? (
-        <Button variant="primary" onClick={() => setOpen(true)} className="px-2.5 py-1 text-xs">
+        // A new version: highlighted, with a pulsing dot so it gets noticed.
+        <Button variant="primary" onClick={() => setOpen(true)} className="relative h-8 px-2.5 py-0 text-xs">
           <UpdateIcon />
           {t("update.button", { version: update.version })}
+          <span aria-hidden className="absolute -top-1 -right-1 flex size-2.5">
+            <span className="absolute inline-flex size-full animate-ping rounded-full bg-tomato opacity-75" />
+            <span className="relative inline-flex size-2.5 rounded-full border border-ink bg-tomato" />
+          </span>
         </Button>
       ) : (
-        <Button
-          variant="ghost"
-          onClick={onCheck}
-          disabled={state.kind === "checking"}
-          title={t("update.check")}
-          aria-label={t("update.check")}
-          className="px-2 py-1"
-        >
-          {state.kind === "checking" && state.manual ? <LoaderIcon /> : <UpdateIcon />}
+        // Same raised look and size as the language buttons beside it.
+        <Button onClick={onCheck} disabled={state.kind === "checking"} className="h-8 px-2.5 py-0 text-xs">
+          {state.kind === "checking" ? <LoaderIcon /> : <UpdateIcon />}
+          {state.kind === "checking" ? t("update.checking") : t("update.check")}
         </Button>
       )}
 

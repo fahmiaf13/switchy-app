@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import * as keyboard from "@/lib/keyboard/protocol";
-import { t } from "@/i18n";
-import type { Run, SetStatus } from "@/app/useStatus";
+import { errorMessage } from "@/lib/format";
 
 const POLL_MS = 1500;
 
@@ -9,24 +8,33 @@ const samePaths = (a: keyboard.DeviceInfo[], b: keyboard.DeviceInfo[]) =>
   a.length === b.length && a.every((d, i) => d.path === b[i].path);
 
 interface Options {
-  run: Run;
-  setStatus: SetStatus;
   /** The keyboard currently connected, if any. */
   connected: keyboard.DeviceInfo | null;
   /** Called once when the connected keyboard disappears from the list. */
   onUnplugged: (device: keyboard.DeviceInfo) => void;
 }
 
-/** The list of compatible keyboards, refreshed on demand and kept up to date while plugging in and out. */
-export function useDevices({ run, setStatus, connected, onUnplugged }: Options) {
+/**
+ * The list of compatible keyboards, refreshed on demand and kept up to date while
+ * plugging in and out. The scan state is shown in the Devices card itself, not
+ * in the header status.
+ */
+export function useDevices({ connected, onUnplugged }: Options) {
   const [devices, setDevices] = useState<keyboard.DeviceInfo[]>([]);
+  const [scanning, setScanning] = useState(false);
+  const [scanError, setScanError] = useState<string | null>(null);
 
-  const refresh = () =>
-    run(() => t("status.scanning"), async () => {
-      const list = await keyboard.listDevices();
-      setDevices(list);
-      setStatus(() => (list.length ? t("status.found", { n: list.length }) : t("status.noneFound")));
-    });
+  const refresh = async () => {
+    setScanning(true);
+    try {
+      setDevices(await keyboard.listDevices());
+      setScanError(null);
+    } catch (e) {
+      setScanError(errorMessage(e));
+    } finally {
+      setScanning(false);
+    }
+  };
 
   useEffect(() => {
     refresh();
@@ -55,5 +63,5 @@ export function useDevices({ run, setStatus, connected, onUnplugged }: Options) 
     return () => clearInterval(id);
   }, []);
 
-  return { devices, refresh };
+  return { devices, scanning, scanError, refresh };
 }

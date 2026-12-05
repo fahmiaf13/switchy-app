@@ -1,6 +1,6 @@
 import type { DeviceInfo, KeyboardInfo } from "@/lib/keyboard/protocol";
 import { hex4 } from "@/lib/format";
-import { PlugIcon, RefreshIcon, UnplugIcon } from "@/components/icons";
+import { AlertIcon, LoaderIcon, PlugIcon, RefreshIcon, UnplugIcon } from "@/components/icons";
 import { Badge, Button, Card, CardTitle, Muted, cx } from "@/components/ui";
 import { t } from "@/i18n";
 
@@ -9,28 +9,50 @@ interface Props {
   connected: DeviceInfo | null;
   info: KeyboardInfo | null;
   busy: boolean;
+  /** A device scan is running. */
+  scanning: boolean;
+  /** Why the last scan failed, if it did. */
+  scanError: string | null;
   onRescan: () => void;
   onConnect: (device: DeviceInfo) => void;
   onDisconnect: () => void;
 }
 
-/** The "Devices" card: compatible keyboards with Connect/Disconnect. */
-export function DeviceList({ devices, connected, info, busy, onRescan, onConnect, onDisconnect }: Props) {
+/** The "Devices" card: compatible keyboards with Connect/Disconnect, and the scan result. */
+export function DeviceList({ devices, connected, info, busy, scanning, scanError, onRescan, onConnect, onDisconnect }: Props) {
   return (
     <Card>
       <CardTitle
         aside={
-          <Button onClick={onRescan} disabled={busy}>
-            <RefreshIcon />
+          <Button onClick={onRescan} disabled={busy || scanning}>
+            {scanning ? <LoaderIcon /> : <RefreshIcon />}
             {t("devices.rescan")}
           </Button>
         }
       >
-        {t("devices.title")}
+        <span className="flex items-center gap-2.5">
+          {t("devices.title")}
+          {scanning ? (
+            <Muted className="flex items-center gap-1.5 text-xs font-bold">
+              <LoaderIcon />
+              {t("devices.scanning")}
+            </Muted>
+          ) : (
+            devices.length > 0 && <Badge>{t("devices.found", { n: devices.length })}</Badge>
+          )}
+        </span>
       </CardTitle>
 
-      {devices.length === 0 && (
-        <div className="rounded-xl border-2 border-dashed border-ink/40 p-6 text-center">
+      {scanError && (
+        <p role="alert" className="flex items-center gap-2 rounded-xl border-2 border-ink bg-tomato px-3 py-2 text-sm font-bold text-paper">
+          <AlertIcon />
+          {t("devices.scanFailed", { error: scanError })}
+        </p>
+      )}
+
+      {devices.length === 0 && !scanning && (
+        <div className="flex flex-col items-center gap-1 rounded-xl border-2 border-dashed border-ink/40 p-6 text-center">
+          <strong className="text-sm font-black">{t("devices.none")}</strong>
           <Muted>{t("devices.empty")}</Muted>
         </div>
       )}
