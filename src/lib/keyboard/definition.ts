@@ -14,6 +14,8 @@ export interface KeyboardDefinition {
   customKeycodes: string[];
   /** Custom UI menus of v3 definitions (used for lighting effect names). */
   menus: unknown[];
+  /** True when it comes from the list bundled with the app rather than a file the user loaded. */
+  builtin?: boolean;
 }
 
 const toId = (v: unknown) => (typeof v === "string" ? parseInt(v, 16) : typeof v === "number" ? v : NaN);
@@ -95,6 +97,21 @@ export async function loadStoredDefinition(vid: number, pid: number): Promise<Ke
   } catch {
     return null;
   }
+}
+
+/** Looks the keyboard up in the definitions bundled with the app. */
+export async function loadBuiltinDefinition(vid: number, pid: number): Promise<KeyboardDefinition | null> {
+  try {
+    const json = await invoke<string | null>("definition_builtin", { vendorId: vid, productId: pid });
+    return json === null ? null : { ...parseDefinition(JSON.parse(json)), builtin: true };
+  } catch {
+    return null;
+  }
+}
+
+/** The definition to use for a keyboard: one the user loaded, else a bundled one, else none. */
+export async function findDefinition(vid: number, pid: number): Promise<KeyboardDefinition | null> {
+  return (await loadStoredDefinition(vid, pid)) ?? (await loadBuiltinDefinition(vid, pid));
 }
 
 export async function forgetDefinition(vid: number, pid: number): Promise<void> {

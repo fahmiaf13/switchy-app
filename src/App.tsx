@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import * as keyboard from "@/lib/keyboard/protocol";
-import { loadStoredDefinition } from "@/lib/keyboard/definition";
+import { findDefinition } from "@/lib/keyboard/definition";
 import { hasUnsavedLighting, resetLightingSession, revertAllLighting } from "@/lib/lighting/session";
 import { Key, t } from "@/i18n";
 import { IconProps, KeyboardIcon, LightbulbIcon, ZapIcon } from "@/components/icons";
@@ -86,7 +86,7 @@ function App() {
       } catch {
         // keyboard without dynamic macros
       }
-      const def = await loadStoredDefinition(d.vendorId, d.productId);
+      const def = await findDefinition(d.vendorId, d.productId);
       setConnected(d);
       setInfo({ protocol, layerCount, macroCount });
       setTab("keymap");
@@ -94,7 +94,7 @@ function App() {
       setStatus(
         () =>
           t("status.connected", { name: d.productName }) +
-          (def ? "" : t("status.needDefinition")) +
+          (def ? (def.builtin ? t("status.builtinDefinition", { name: def.name }) : "") : t("status.needDefinition")) +
           (protocol < 12 ? t("status.oldProtocol") : ""),
       );
     });

@@ -1,19 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// Fake app-data folder behind the Rust definition_* commands.
+// Fake app-data folder and bundled list behind the Rust definition_* commands.
 const files = new Map<string, string>();
+const builtin = new Map<string, string>();
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(async (cmd: string, args: { vendorId: number; productId: number; json?: string }) => {
     const key = `${args.vendorId}-${args.productId}`;
     if (cmd === "definition_load") return files.get(key) ?? null;
     if (cmd === "definition_save") return void files.set(key, args.json!);
     if (cmd === "definition_forget") return void files.delete(key);
+    if (cmd === "definition_builtin") return builtin.get(key) ?? null;
     throw new Error(`unexpected command ${cmd}`);
   }),
 }));
 import {
   choiceNames,
+  findDefinition,
   forgetDefinition,
+  loadBuiltinDefinition,
   loadStoredDefinition,
   packLayoutOptions,
   parseDefinition,
@@ -123,5 +127,36 @@ describe("stored definitions", () => {
     await forgetDefinition(0x36b0, 0x31c1);
     expect(files.size).toBe(0);
     expect(local.size).toBe(0);
+  });
+});
+
+describe("built-in definitions", () => {
+  beforeEach(() => {
+    files.clear();
+    builtin.clear();
+    installLocalStorage();
+  });
+
+  it("finds a bundled definition and marks it as built-in", async () => {
+    builtin.set(`${0x36b0}-${0x31c1}`, JSON.stringify(RAW));
+    const def = await loadBuiltinDefinition(0x36b0, 0x31c1);
+    expect(def?.name).toBe("ESSENTIAL65W");
+    expect(def?.builtin).toBe(true);
+    expect(await loadBuiltinDefinition(1, 2)).toBeNull();
+  });
+
+  it("ignores a broken bundled entry", async () => {
+    builtin.set(`${0x36b0}-${0x31c1}`, "{");
+    expect(await loadBuiltinDefinition(0x36b0, 0x31c1)).toBeNull();
+  });
+
+  it("prefers the user's own definition over the bundled one", async () => {
+    builtin.set(`${0x36b0}-${0x31c1}`, JSON.stringify({ ...RAW, name: "bundled" }));
+    expect((await findDefinition(0x36b0, 0x31c1))?.name).toBe("bundled");
+    files.set(`${0x36b0}-${0x31c1}`, JSON.stringify(RAW));
+    const def = await findDefinition(0x36b0, 0x31c1);
+    expect(def?.name).toBe("ESSENTIAL65W");
+    expect(def?.builtin).toBeUndefined();
+    expect(await findDefinition(1, 2)).toBeNull();
   });
 });

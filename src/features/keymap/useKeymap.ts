@@ -5,6 +5,7 @@ import { arrangeKeys, parseKle } from "@/lib/keyboard/kle";
 import {
   KeyboardDefinition,
   forgetDefinition,
+  loadBuiltinDefinition,
   packLayoutOptions,
   parseDefinition,
   storeDefinition,
@@ -128,10 +129,17 @@ export function useKeymap({ connected, info, run, setStatus }: Options) {
       setStatus(() => t("status.definitionLoaded", { name: def.name }));
     });
 
+  /** Removes the definition the user loaded; the bundled one (if any) takes its place. */
   const forget = () =>
     run(() => t("status.saving"), async () => {
-      if (!connected) return;
+      if (!connected || !info) return;
       await forgetDefinition(connected.vendorId, connected.productId);
+      const builtin = await loadBuiltinDefinition(connected.vendorId, connected.productId);
+      if (builtin) {
+        await open(builtin, info.layerCount);
+        setStatus(() => t("status.definitionForgottenBuiltin", { name: builtin.name }));
+        return;
+      }
       setDefinition(null);
       setChoices([]);
       setStatus(() => t("status.definitionForgotten"));

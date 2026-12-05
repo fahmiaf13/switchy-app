@@ -20,7 +20,12 @@ export function KeymapTab({ km, busy }: { km: KeymapState; busy: boolean }) {
                 {t("keymap.definition")} <span className="font-black">{definition.name}</span>{" "}
                 <Badge>
                   {rows}×{cols}
-                </Badge>
+                </Badge>{" "}
+                {definition.builtin && (
+                  <Badge className="bg-mustard"title={t("keymap.builtinHint")}>
+                    {t("keymap.builtin")}
+                  </Badge>
+                )}
               </span>
             ) : (
               <>
@@ -55,7 +60,7 @@ export function KeymapTab({ km, busy }: { km: KeymapState; busy: boolean }) {
                 }}
               />
             </label>
-            {definition && (
+            {definition && !definition.builtin && (
               <Button variant="ghost" onClick={km.forget}>
                 <TrashIcon />
                 {t("keymap.forgetDefinition")}

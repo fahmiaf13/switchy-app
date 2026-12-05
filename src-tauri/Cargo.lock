@@ -3522,6 +3522,7 @@ dependencies = [
 name = "switchy"
 version = "0.1.0"
 dependencies = [
+ "flate2",
  "hidapi",
  "serde",
  "serde_json",

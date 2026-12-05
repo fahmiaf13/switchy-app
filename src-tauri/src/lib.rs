@@ -36,6 +36,7 @@ pub fn run() {
             definitions::definition_load,
             definitions::definition_save,
             definitions::definition_forget,
+            definitions::definition_builtin,
             settings::setting_get,
             settings::setting_set,
             backup::backup_save,

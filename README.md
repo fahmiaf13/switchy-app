@@ -85,8 +85,9 @@ Get the latest installer from the **[Releases page](https://github.com/fahmiaf13
 
 A definition is a `.json` file, usually provided by the keyboard's maker, that describes its physical layout, layout options and lighting effect names.
 
-- Without a definition, Switchy shows the keymap as a plain row × column grid.
-- Load the definition once and Switchy remembers it for that keyboard (by vendor and product ID).
+- Switchy ships with definitions for about 2,000 keyboards. When a keyboard is in that list, its layout appears automatically (marked **Built-in**).
+- Otherwise, load the definition once and Switchy remembers it for that keyboard (by vendor and product ID). A definition you load always takes priority over the built-in one; **Forget definition** goes back to the built-in one, if any.
+- Without any definition, Switchy shows the keymap as a plain row × column grid.
 
 ### Keymap
 
@@ -160,6 +161,7 @@ Reactive effects only light up while you type. Press a few keys, or click keys i
 pnpm install
 pnpm tauri dev      # run the app with hot reload
 pnpm test           # unit tests (Vitest)
+pnpm build:definitions  # refresh the built-in keyboard definitions
 pnpm tauri build    # release build; installers in src-tauri/target/release/bundle
 ```
 
@@ -202,7 +204,8 @@ src/
     macro/                      macro editor (in development)
 src-tauri/                      Rust backend
   src/hid.rs                    raw HID transport (usage page 0xFF60, usage 0x61)
-  src/definitions.rs            saved keyboard definitions (app data folder)
+  src/definitions.rs            saved and built-in keyboard definitions
+  resources/definitions/        built-in definitions (GPL-3.0 data, see NOTICE.md)
   src/backup.rs                 reading and writing backup files
   src/settings.rs               app settings such as the language
   src/window.rs                 window sizing and the splash screen
@@ -210,6 +213,7 @@ src-tauri/                      Rust backend
   tauri.conf.json               windows, CSP and bundle settings
 tests/                          unit tests (Vitest), one file per module
 scripts/sync-version.mjs        copies the version into Cargo.toml (pnpm version)
+scripts/build-definitions.mjs   rebuilds src-tauri/resources/definitions
 website/                        landing page (Nuxt), deployed on Vercel
 .github/workflows/release.yml   Windows + macOS release builds
 ```
@@ -273,3 +277,5 @@ The updater looks for `latest.json` in the latest published release, which the r
 ## License
 
 Switchy is released under the [MIT License](LICENSE). © 2026 fahmiaf13
+
+The built-in keyboard definitions in [src-tauri/resources/definitions](src-tauri/resources/definitions) come from a public, community-maintained collection and are licensed under GPL-3.0. They are shipped as a separate data file with their own license; see [NOTICE.md](src-tauri/resources/definitions/NOTICE.md) for the source and how to rebuild them.
