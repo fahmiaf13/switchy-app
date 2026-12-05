@@ -1,6 +1,6 @@
 [package]
 name = "switchy"
-version = "0.1.0"
+version = "0.1.1"
 description = "Switchy - QMK keyboard configurator"
 authors = ["fahmiaf13"]
 license = "MIT"
