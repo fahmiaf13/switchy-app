@@ -81,9 +81,14 @@ jobs:
 
       # Runs `pnpm tauri build` (which builds the frontend first) and uploads
       # the bundles: .exe (NSIS) and .msi on Windows, .dmg and .app on macOS.
+      # It also signs the update bundles and uploads latest.json, which the
+      # in-app updater reads from the latest published release.
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Updater signing key (repo Settings → Secrets and variables → Actions).
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           tagName: v__VERSION__ # __VERSION__ = version in package.json (read via tauri.conf.json)
           releaseName: Switchy v__VERSION__
@@ -97,5 +102,7 @@ jobs:
             warning (More info → Run anyway), and on macOS right-click the app
             and choose Open the first time.
           releaseDraft: true
+          # Windows updates use the NSIS installer (installMode "passive").
+          updaterJsonPreferNsis: true
           prerelease: false
           args: ${{ matrix.args }}

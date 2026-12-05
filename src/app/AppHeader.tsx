@@ -2,6 +2,7 @@ import logo from "@/assets/logo.png";
 import { AlertIcon, FlagGbIcon, FlagIdIcon, IconProps, LoaderIcon } from "@/components/icons";
 import { Muted, Tab, cx } from "@/components/ui";
 import { LANGS, Lang, setLang, t, useLang } from "@/i18n";
+import { UpdateControl } from "@/features/update/UpdateControl";
 
 const FLAGS: Record<Lang, (p: IconProps) => React.ReactNode> = { en: FlagGbIcon, id: FlagIdIcon };
 
@@ -11,7 +12,7 @@ interface Props {
   isError: boolean;
 }
 
-/** Logo and name, the current status message and the language switch. */
+/** Logo and name, the current status message, app updates and the language switch. */
 export function AppHeader({ statusText, busy, isError }: Props) {
   const lang = useLang();
   return (
@@ -41,6 +42,7 @@ export function AppHeader({ statusText, busy, isError }: Props) {
             <span>{statusText}</span>
           </div>
         )}
+        <UpdateControl />
         <div role="group" aria-label={t("app.language")} className="flex gap-1.5">
           {LANGS.map((l) => (
             <LangButton key={l.id} lang={l.id} label={l.label} name={l.name} active={lang === l.id} />

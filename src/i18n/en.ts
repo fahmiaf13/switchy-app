@@ -192,6 +192,25 @@ export const en = {
   "preview.generic": "Showing a generic 60% layout; load the keyboard definition to see your keyboard.",
   "preview.ignoresHue": "This effect picks its own colors, so Color (hue) has no effect.",
   "preview.ignoresSpeed": "This effect doesn't use Effect speed, so changing it does nothing.",
+  // App updates
+  "update.check": "Check for updates",
+  "update.button": "Update v{version}",
+  "update.availableTitle": "Update available",
+  "update.available": "Switchy {version} is available. You have {current}.",
+  "update.notes": "What's new",
+  "update.restartNote": "Switchy downloads the update, installs it and restarts.",
+  "update.unsavedLighting": "Unsaved lighting changes will be reverted.",
+  "update.later": "Later",
+  "update.install": "Install and restart",
+  "update.downloading": "Downloading… {done}",
+  "update.downloadingOf": "Downloading… {done} of {total}",
+  "update.installing": "Installing… Switchy will restart.",
+  "update.upToDateTitle": "You're up to date",
+  "update.upToDate": "Switchy {version} is the latest version.",
+  "update.errorTitle": "Update failed",
+  "update.checkFailed": "Couldn't check for updates. Check your internet connection and try again.",
+  "update.installFailed": "The update couldn't be installed. You can try again later.",
+  "update.close": "Close",
 };
 
 /** Every text key in the app. */

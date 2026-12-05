@@ -32,6 +32,7 @@ Remap keys and tune RGB lighting with a live preview, without reflashing.
   - [Keymap](#keymap)
   - [Lighting](#lighting)
   - [Backup and restore](#backup-and-restore)
+  - [Updates](#updates)
 - [Troubleshooting](#troubleshooting)
 - [Development](#development)
   - [Project structure](#project-structure)
@@ -48,6 +49,7 @@ Remap keys and tune RGB lighting with a live preview, without reflashing.
 | 💡 **Lighting with live preview** | Brightness, effect, speed and colour for RGB Matrix, RGB Light (underglow), LED Matrix and Backlight, with an animated preview that mirrors what you type. |
 | 🛡️ **Safe changes** | Lighting changes show on the keyboard right away but stay temporary until you click **Save**. |
 | 💾 **Backup and restore** | Save a keyboard's keymap, layout options, lighting and macros to a file and load it back later. |
+| 🔄 **Automatic updates** | Switchy checks for new versions on start-up and installs them with one click. |
 | 🔌 **Hotplug** | Keyboards appear and disappear from the device list as you plug and unplug them. |
 | 🌏 **English & Indonesian** | Switch the interface language with one click. |
 | 🧪 **Macros** | In development: the tab is visible but disabled for now. |
@@ -110,6 +112,13 @@ A definition is a `.json` file, usually provided by the keyboard's maker, that d
 - **Backup** saves the keymap, layout options, lighting and macros of the connected keyboard to a file.
 - **Restore** loads a backup onto a keyboard. Switchy checks that the file belongs to the same keyboard and shows what will be replaced before writing.
 
+### Updates
+
+- A few seconds after start-up, Switchy checks GitHub for a newer release. When there is one, an **Update vX.Y.Z** button appears in the header.
+- Click it to read what's new, then **Install and restart**. Unsaved lighting changes are reverted first.
+- To check by hand, click the update icon next to the language switch.
+- Updates are signed: Switchy only installs a download whose signature matches the key built into the app.
+
 ## Troubleshooting
 
 <details>
@@ -154,6 +163,14 @@ pnpm test           # unit tests (Vitest)
 pnpm tauri build    # release build; installers in src-tauri/target/release/bundle
 ```
 
+> [!IMPORTANT]
+> Release builds sign their update bundles, so `pnpm tauri build` needs the updater private key in the environment (see [Updater signing key](#updater-signing-key)). In PowerShell:
+> ```powershell
+> $env:TAURI_SIGNING_PRIVATE_KEY = Get-Content -Raw "$HOME\.tauri\switchy-updater.key"
+> $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = ""
+> pnpm tauri build
+> ```
+
 `pnpm dev` alone starts only the web UI in a browser. It cannot talk to keyboards, because HID access lives in the Rust backend.
 
 **Built with:** [Tauri 2](https://tauri.app) (Rust, hidapi) · [React 19](https://react.dev) · [Tailwind CSS 4](https://tailwindcss.com) · [Vite](https://vite.dev) · [Vitest](https://vitest.dev) · [Phosphor icons](https://phosphoricons.com) via [Iconify](https://iconify.design)
@@ -181,6 +198,7 @@ src/
     lighting/                   lighting tab, channel cards, effect select,
                                 live preview
     backup/                     backup and restore controls
+    update/                     update check, download and restart
     macro/                      macro editor (in development)
 src-tauri/                      Rust backend
   src/hid.rs                    raw HID transport (usage page 0xFF60, usage 0x61)
@@ -225,7 +243,24 @@ Switchy follows [Semantic Versioning](https://semver.org): **patch** for bug fix
    ```
    This updates `package.json`, `Cargo.toml` and `Cargo.lock`, commits them as `chore: release vX.Y.Z` and tags the commit `vX.Y.Z`.
 3. The tag starts the **Release** workflow: it runs the tests, builds the Windows and macOS installers and attaches them to a **draft** release.
-4. Review the draft on GitHub, add release notes and click **Publish release**. Only published releases appear on the Releases page and on the website's download button.
+4. Review the draft on GitHub, add release notes and click **Publish release**. Only published releases appear on the Releases page, on the website's download button and in the in-app updater. The release notes are shown in the app's update dialog.
+
+#### Updater signing key
+
+The in-app updater only installs bundles signed with Switchy's updater key (this is separate from Windows/macOS code signing).
+
+- The **public key** is in `src-tauri/tauri.conf.json` (`plugins.updater.pubkey`).
+- The **private key** stays outside the repository (`~/.tauri/switchy-updater.key`). The release workflow reads it from two repository secrets (**Settings → Secrets and variables → Actions**):
+
+  | Secret | Value |
+  |---|---|
+  | `TAURI_SIGNING_PRIVATE_KEY` | the full contents of `switchy-updater.key` |
+  | `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | the key's password (empty if it has none) |
+
+> [!WARNING]
+> Back up the private key somewhere safe. If it is lost, installed copies of Switchy can no longer be updated automatically: users would have to download the next version by hand.
+
+The updater looks for `latest.json` in the latest published release, which the release workflow uploads together with the installers.
 
 ## Technical notes
 

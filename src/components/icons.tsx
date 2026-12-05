@@ -42,6 +42,8 @@ export const LoaderIcon = ({ className }: IconProps) => <Spinner className={cx("
 export const BackupIcon = icon("icon-[ph--export-bold]");
 export const RestoreIcon = icon("icon-[ph--clock-counter-clockwise-bold]");
 export const WarningIcon = icon("icon-[ph--warning-bold]");
+/** A newer version of the app is available. */
+export const UpdateIcon = icon("icon-[ph--arrow-circle-up-bold]");
 
 // Flags (Iconify Circle Flags, full colour) for the language switch.
 export const FlagGbIcon = icon("icon-[circle-flags--gb]");

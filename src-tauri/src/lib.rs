@@ -5,6 +5,9 @@
 //! - `definitions`: keyboard definition files in the app data folder
 //! - `settings`: small app settings (e.g. language) in the app data folder
 //! - `window`: main window sizing and the splash screen
+//!
+//! App updates use the official updater plugin (checks the latest GitHub
+//! release, verifies its signature, installs) and the process plugin (restart).
 
 mod backup;
 mod definitions;
@@ -17,6 +20,8 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .manage(hid::HidState::default())
         .setup(|app| {
             window::setup(app);
