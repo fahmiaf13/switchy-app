@@ -59,6 +59,19 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # full history and tags, for the release notes
+
+      # Release notes from the commit messages since the previous version tag.
+      - name: Release notes
+        id: notes
+        shell: bash
+        run: |
+          {
+            echo "body<<RELEASE_NOTES_EOF"
+            node scripts/release-notes.mjs "$GITHUB_REF_NAME"
+            echo "RELEASE_NOTES_EOF"
+          } >> "$GITHUB_OUTPUT"
 
       - uses: pnpm/action-setup@v4
         with:
@@ -92,15 +105,21 @@ jobs:
         with:
           tagName: v__VERSION__ # __VERSION__ = version in package.json (read via tauri.conf.json)
           releaseName: Switchy v__VERSION__
+          # Notes first (the app's update dialog shows everything above "---"),
+          # then how to install. Edit the draft before publishing if needed.
           releaseBody: |
-            Download the installer for your system below.
+            ${{ steps.notes.outputs.body }}
+
+            ---
+
+            ### Download
 
             - **Windows**: `Switchy_*_x64-setup.exe` (or the `.msi`)
             - **macOS** (Apple Silicon and Intel): `Switchy_*_universal.dmg`
 
             These builds are not code-signed yet: Windows may show a SmartScreen
             warning (More info → Run anyway), and on macOS right-click the app
-            and choose Open the first time.
+            and choose Open the first time. Installed copies update themselves.
           releaseDraft: true
           # Windows updates use the NSIS installer (installMode "passive").
           updaterJsonPreferNsis: true

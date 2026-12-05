@@ -124,10 +124,10 @@ function UpdateDialog({ state, working, onClose, onInstall }: DialogProps) {
           {(state.kind === "available" || state.kind === "downloading" || state.kind === "installing") && (
             <>
               <p>{t("update.available", { version: state.update.version, current: __APP_VERSION__ })}</p>
-              {state.update.body?.trim() && (
+              {releaseNotes(state.update.body).length > 0 && (
                 <div className="max-h-48 overflow-y-auto scroll-slim rounded-lg border-2 border-ink/15 bg-white px-3 py-2">
                   <Muted className="mb-1 block text-xs font-extrabold uppercase">{t("update.notes")}</Muted>
-                  <p className="whitespace-pre-wrap">{state.update.body.trim()}</p>
+                  <ReleaseNotes blocks={releaseNotes(state.update.body)} />
                 </div>
               )}
               {state.kind === "available" && (
@@ -156,6 +156,55 @@ function UpdateDialog({ state, working, onClose, onInstall }: DialogProps) {
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+type NotesBlock = { kind: "heading" | "text"; text: string } | { kind: "list"; items: string[] };
+
+/**
+ * The release description as simple blocks. Only the part above the first
+ * "---" line is shown (below it are download instructions for the website);
+ * "### Title" becomes a heading, "- item" a list, links and ** are dropped.
+ * See scripts/release-notes.mjs for what the notes look like.
+ */
+export function releaseNotes(body: string | undefined): NotesBlock[] {
+  const lines = (body ?? "").split(/\r?\n/);
+  const end = lines.findIndex((l) => /^\s*-{3,}\s*$/.test(l));
+  const blocks: NotesBlock[] = [];
+  for (const raw of end < 0 ? lines : lines.slice(0, end)) {
+    const line = raw.trim();
+    if (!line || /^\*\*Full changelog/i.test(line)) continue;
+    const clean = (s: string) => s.replace(/\*\*/g, "").replace(/`/g, "");
+    const heading = /^#{1,6}\s+(.*)$/.exec(line);
+    const item = /^[-*]\s+(.*)$/.exec(line);
+    const last = blocks[blocks.length - 1];
+    if (heading) blocks.push({ kind: "heading", text: clean(heading[1]) });
+    else if (item && last?.kind === "list") last.items.push(clean(item[1]));
+    else if (item) blocks.push({ kind: "list", items: [clean(item[1])] });
+    else blocks.push({ kind: "text", text: clean(line) });
+  }
+  return blocks;
+}
+
+function ReleaseNotes({ blocks }: { blocks: NotesBlock[] }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      {blocks.map((b, i) =>
+        b.kind === "heading" ? (
+          <p key={i} className="mt-1 font-black first:mt-0">
+            {b.text}
+          </p>
+        ) : b.kind === "list" ? (
+          <ul key={i} className="flex list-disc flex-col gap-0.5 pl-5">
+            {b.items.map((item, j) => (
+              <li key={j}>{item}</li>
+            ))}
+          </ul>
+        ) : (
+          <p key={i}>{b.text}</p>
+        ),
+      )}
     </div>
   );
 }

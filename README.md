@@ -213,6 +213,7 @@ src-tauri/                      Rust backend
   tauri.conf.json               windows, CSP and bundle settings
 tests/                          unit tests (Vitest), one file per module
 scripts/sync-version.mjs        copies the version into Cargo.toml (pnpm version)
+scripts/release-notes.mjs       release notes from commit messages
 scripts/build-definitions.mjs   rebuilds src-tauri/resources/definitions
 website/                        landing page (Astro + React), deployed on Vercel
 .github/workflows/release.yml   Windows + macOS release builds
@@ -256,7 +257,17 @@ Switchy follows [Semantic Versioning](https://semver.org): **patch** for bug fix
    ```
    This updates `package.json`, `Cargo.toml` and `Cargo.lock`, commits them as `chore: release vX.Y.Z` and tags the commit `vX.Y.Z`.
 3. The tag starts the **Release** workflow: it runs the tests, builds the Windows and macOS installers and attaches them to a **draft** release.
-4. Review the draft on GitHub, add release notes and click **Publish release**. Only published releases appear on the Releases page, on the website's download button and in the in-app updater. The release notes are shown in the app's update dialog.
+4. Review the draft on GitHub, edit the release notes if needed and click **Publish release**. Only published releases appear on the Releases page, on the website's download button and in the in-app updater. The release notes are shown in the app's update dialog.
+
+#### Release notes
+
+The release description is written automatically by `scripts/release-notes.mjs` from the commit messages since the previous tag, grouped by [Conventional Commits](https://www.conventionalcommits.org) type: `feat:` → ✨ New, `fix:` → 🐛 Fixes, `perf:` → ⚡ Improvements, messages without a type → Other changes. `chore`, `docs`, `refactor`, `test`, `ci`, `build` and `style` commits, and commits that only touch `website/`, are left out. Preview the notes for the next release with:
+
+```sh
+node scripts/release-notes.mjs
+```
+
+The app's update dialog shows the part above the `---` line; below it are the download instructions.
 
 #### Updater signing key
 
