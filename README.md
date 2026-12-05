@@ -28,6 +28,19 @@ pnpm tauri build    # release build and installer in src-tauri/target/release/bu
 
 `pnpm dev` alone starts only the web UI in a browser. It cannot talk to keyboards, because HID access lives in the Rust backend.
 
+### Landing page
+
+The website lives in `website/` (Nuxt 4, static) and has its own dependencies. Its hero preview reuses the app's effect simulation (`src/lib/lighting/simulation.ts`) through the `@switchy` alias.
+
+```sh
+cd website
+pnpm install
+pnpm dev            # http://localhost:3000
+pnpm generate       # static build in website/.output/public
+```
+
+`.github/workflows/deploy-website.yml` publishes it to GitHub Pages on every push to `main` that touches it.
+
 ## Project structure
 
 ```
@@ -59,7 +72,9 @@ src-tauri/                      Rust backend
   src/lib.rs                    wires the modules and commands together
   tauri.conf.json               windows, CSP and bundle settings
 tests/                          unit tests (Vitest), one file per module
+website/                        landing page (Nuxt), deployed to GitHub Pages
 .github/workflows/release.yml   Windows + macOS release builds
+.github/workflows/deploy-website.yml  landing page to GitHub Pages
 ```
 
 Imports use the `@/` alias for `src/` (e.g. `@/lib/keyboard/protocol`), set in

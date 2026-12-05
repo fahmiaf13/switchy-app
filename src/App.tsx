@@ -15,6 +15,8 @@ import { KeymapTab } from "@/features/keymap/KeymapTab";
 import { useKeymap } from "@/features/keymap/useKeymap";
 import { LightingPanel } from "@/features/lighting/LightingPanel";
 import { MacroEditor } from "@/features/macro/MacroEditor";
+import { BackupControls } from "@/features/backup/BackupControls";
+import { useBackup } from "@/features/backup/useBackup";
 
 type TabId = "keymap" | "lighting" | "macro";
 
@@ -32,6 +34,9 @@ function App() {
   const [info, setInfo] = useState<keyboard.KeyboardInfo | null>(null);
   const [tab, setTab] = useState<TabId>("keymap");
   const km = useKeymap({ connected, info, run, setStatus });
+  // Bumped after a restore so the Lighting tab re-reads the keyboard.
+  const [lightingVersion, setLightingVersion] = useState(0);
+  const backup = useBackup({ connected, info, km, run, setStatus, onRestored: () => setLightingVersion((v) => v + 1) });
 
   const forgetConnection = () => {
     setConnected(null);
@@ -121,26 +126,37 @@ function App() {
 
       {connected && info && (
         <>
-          <nav className="flex gap-2.5">
-            {TABS.map((tb) => (
-              <Tab
-                key={tb.id}
-                active={tab === tb.id}
-                onClick={() => setTab(tb.id)}
-                disabled={tb.inDevelopment}
-                className="px-5 py-2 text-base"
-              >
-                <tb.icon /> {t(tb.label)}
-                {tb.inDevelopment && <InDevelopmentBadge />}
-              </Tab>
-            ))}
-          </nav>
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <nav className="flex gap-2.5">
+              {TABS.map((tb) => (
+                <Tab
+                  key={tb.id}
+                  active={tab === tb.id}
+                  onClick={() => setTab(tb.id)}
+                  disabled={tb.inDevelopment}
+                  className="px-5 py-2 text-base"
+                >
+                  <tb.icon /> {t(tb.label)}
+                  {tb.inDevelopment && <InDevelopmentBadge />}
+                </Tab>
+              ))}
+            </nav>
+            <BackupControls
+              busy={busy}
+              info={info}
+              pending={backup.pending}
+              onBackup={backup.backup}
+              onRestore={backup.openRestore}
+              onConfirm={backup.confirmRestore}
+              onCancel={backup.cancelRestore}
+            />
+          </div>
 
           {tab === "keymap" && <KeymapTab km={km} busy={busy} />}
 
           {tab === "lighting" && (
             <Card>
-              <LightingPanel menus={km.definition?.menus ?? []} keys={km.keys} layer0={km.keymap?.[0] ?? null} onStatus={setStatus} />
+              <LightingPanel key={lightingVersion} menus={km.definition?.menus ?? []} keys={km.keys} layer0={km.keymap?.[0] ?? null} onStatus={setStatus} />
             </Card>
           )}
 

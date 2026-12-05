@@ -1,0 +1,54 @@
+@import "tailwindcss";
+@import "@fontsource-variable/nunito";
+@plugin "@iconify/tailwind4";
+
+/* Same retro "sticker" theme as the app (src/styles/index.css). */
+@theme {
+  --font-sans: "Nunito Variable", "Segoe UI", system-ui, sans-serif;
+
+  --color-cream: #fcf1e3;
+  --color-cream-200: #f6e4cc;
+  --color-cream-300: #ecd2ae;
+  --color-paper: #fffaf3;
+  --color-mustard: #fbc04e;
+  --color-mustard-600: #eaa62b;
+  --color-ink: #1e1a14;
+  --color-ink-soft: #6b6053;
+  --color-tomato: #d9481c;
+
+  --shadow-pop: 4px 4px 0 0 var(--color-ink);
+  --shadow-pop-sm: 2px 2px 0 0 var(--color-ink);
+  --shadow-pop-lg: 6px 6px 0 0 var(--color-ink);
+
+  --animate-wobble: wobble 2.4s ease-in-out infinite;
+
+  @keyframes wobble {
+    0%,
+    100% {
+      transform: rotate(-4deg) translateY(0);
+    }
+    50% {
+      transform: rotate(4deg) translateY(-6px);
+    }
+  }
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  html,
+  body {
+    @apply bg-cream font-sans text-ink antialiased;
+  }
+  ::selection {
+    @apply bg-mustard text-ink;
+  }
+}
+
+@utility btn {
+  @apply inline-flex items-center gap-2 rounded-xl border-[3px] border-ink px-5 py-3 font-extrabold shadow-pop transition-transform hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-pop-lg active:translate-x-0.5 active:translate-y-0.5 active:shadow-none;
+}
+@utility card {
+  @apply rounded-2xl border-[3px] border-ink bg-white p-6 shadow-pop;
+}

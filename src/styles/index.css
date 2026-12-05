@@ -2,6 +2,8 @@
 @import "@fontsource-variable/nunito";
 /* Icons: Iconify Phosphor set, bundled at build time (works offline). */
 @plugin "@iconify/tailwind4";
+/* The landing page (website/) has its own Tailwind build. */
+@source not "../../website";
 
 /* Retro sticker theme: cream paper, mustard, thick ink outlines. */
 @theme {

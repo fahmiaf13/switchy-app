@@ -20,6 +20,7 @@ export const Cmd = {
   MacroSetBuffer: 0x0f,
   DynamicKeymapGetLayerCount: 0x11,
   DynamicKeymapGetBuffer: 0x12,
+  DynamicKeymapSetBuffer: 0x13,
   Unhandled: 0xff,
 } as const;
 
@@ -89,6 +90,15 @@ async function readBuffer(cmd: number, totalBytes: number): Promise<number[]> {
   return bytes;
 }
 
+/** Writes `bytes` with a buffer command ([cmd, offset hi, offset lo, size, …data]) in chunks. */
+async function writeBuffer(cmd: number, bytes: number[], onProgress?: (done: number, total: number) => void): Promise<void> {
+  for (let offset = 0; offset < bytes.length; offset += BUFFER_CHUNK) {
+    const chunk = bytes.slice(offset, offset + BUFFER_CHUNK);
+    await send([cmd, offset >> 8, offset & 0xff, chunk.length, ...chunk]);
+    onProgress?.(Math.min(offset + BUFFER_CHUNK, bytes.length), bytes.length);
+  }
+}
+
 // ---- General ---------------------------------------------------------------
 
 export async function getProtocolVersion(): Promise<number> {
@@ -136,6 +146,15 @@ export async function readKeymap(layers: number, rows: number, cols: number): Pr
   return keymap;
 }
 
+/**
+ * Writes a whole keymap (keymap[layer][row][col]) in 28-byte blocks, far fewer
+ * commands than setting every key. Layers are written from layer 0 up.
+ */
+export async function writeKeymap(keymap: number[][][], onProgress?: (done: number, total: number) => void): Promise<void> {
+  const bytes = keymap.flat(2).flatMap((code) => [(code >> 8) & 0xff, code & 0xff]);
+  await writeBuffer(Cmd.DynamicKeymapSetBuffer, bytes, onProgress);
+}
+
 export async function setKeycode(layer: number, row: number, col: number, keycode: number): Promise<void> {
   await send([Cmd.DynamicKeymapSetKeycode, layer, row, col, keycode >> 8, keycode & 0xff]);
 }
@@ -154,12 +173,7 @@ export async function getMacroBufferSize(): Promise<number> {
 
 export const readMacroBuffer = (size: number) => readBuffer(Cmd.MacroGetBuffer, size);
 
-export async function writeMacroBuffer(bytes: number[]): Promise<void> {
-  for (let offset = 0; offset < bytes.length; offset += BUFFER_CHUNK) {
-    const chunk = bytes.slice(offset, offset + BUFFER_CHUNK);
-    await send([Cmd.MacroSetBuffer, offset >> 8, offset & 0xff, chunk.length, ...chunk]);
-  }
-}
+export const writeMacroBuffer = (bytes: number[]) => writeBuffer(Cmd.MacroSetBuffer, bytes);
 
 // ---- Lighting (custom values) ----------------------------------------------
 

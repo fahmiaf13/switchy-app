@@ -81,6 +81,25 @@ export function useKeymap({ connected, info, run, setStatus }: Options) {
     }
   }
 
+  /**
+   * Re-reads the keymap from the keyboard (e.g. after a restore). Without a
+   * definition, `matrix` gives the size to read.
+   */
+  async function reload(layerCount: number, matrix?: { rows: number; cols: number }) {
+    if (definition) {
+      await loadKeymap(definition, layerCount, definition.matrix.rows, definition.matrix.cols);
+      return;
+    }
+    const r = matrix?.rows ?? rows;
+    const c = matrix?.cols ?? cols;
+    setRows(r);
+    setCols(c);
+    if (validDim(r) && validDim(c)) await loadKeymap(null, layerCount, r, c);
+  }
+
+  /** The matrix size a backup can be read with: from the definition, or from a keymap already read. */
+  const backupMatrix = definition ? definition.matrix : keymap && matrixValid ? { rows, cols } : null;
+
   /** After disconnecting. */
   function reset() {
     setDefinition(null);
@@ -174,6 +193,8 @@ export function useKeymap({ connected, info, run, setStatus }: Options) {
     setSelected,
     open,
     reset,
+    reload,
+    backupMatrix,
     loadDefinitionFile,
     forget,
     readMatrix,
