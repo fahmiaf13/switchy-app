@@ -1,4 +1,4 @@
-import { t } from "../i18n";
+import { t } from "@/i18n";
 import { ButtonHTMLAttributes, HTMLAttributes, InputHTMLAttributes, forwardRef } from "react";
 
 export const cx = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(" ");

@@ -13,7 +13,7 @@ vi.mock("@tauri-apps/api/core", () => ({
 // i18n reads its starting language when imported, so load it fresh per test.
 async function freshI18n() {
   vi.resetModules();
-  return import("./i18n");
+  return import("@/i18n");
 }
 
 beforeEach(() => {

@@ -10,8 +10,8 @@
  *   {250}          wait 250 ms
  *   \{  \\         literal "{" and "\"
  */
-import { keycodeName, parseKeycode } from "./keycodes";
-import { t } from "./i18n";
+import { keycodeName, parseKeycode } from "@/lib/keyboard/keycodes";
+import { t } from "@/i18n";
 
 const SS_QMK_PREFIX = 1;
 const SS_TAP = 1;

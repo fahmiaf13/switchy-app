@@ -31,23 +31,40 @@ pnpm tauri build    # release build and installer in src-tauri/target/release/bu
 ## Project structure
 
 ```
-src/                    React frontend
-  App.tsx               devices, tabs, keymap screen
-  protocol.ts           keyboard protocol commands (sent to Rust as raw 32-byte reports)
-  keycodes.ts           QMK keycode names, parser and picker groups
-  kle.ts                KLE layout parser for keyboard definitions
-  definition.ts         keyboard definition parsing, layout options, saved definitions
-  lightingSession.ts    lighting send queue, unsaved-change tracking, revert
-  effectSim.ts          simulation of QMK lighting effects for the preview
-  i18n.ts               English and Indonesian text
-  components/           UI (keyboard view, keycode picker, lighting panel, icons…)
-  *.test.ts             unit tests
-src-tauri/              Rust backend
-  src/hid.rs            Raw HID transport (usage page 0xFF60, usage 0x61)
-  src/lib.rs            app setup, splash screen, window sizing
-  tauri.conf.json       windows, CSP and bundle settings
-splashscreen.html       splash window (script in src/splash.ts)
+index.html, splashscreen.html   app and splash windows (Vite entry pages)
+src/
+  main.tsx, App.tsx             app entry and shell (header, devices, tabs)
+  splash.ts                     splash screen script
+  app/                          app-wide pieces: status message, header
+  assets/  styles/              logo, global CSS (Tailwind theme)
+  i18n/                         t() and language switch; en.ts / id.ts texts
+  lib/                          logic without UI
+    keyboard/                   protocol commands, keycodes, KLE layouts,
+                                definitions, macros
+    lighting/                   effect lists, effect simulation, send queue
+                                and unsaved-change tracking
+    format.ts                   small shared formatters
+  components/                   shared UI: buttons, cards, inputs, icons
+  features/                     one folder per screen
+    devices/                    device list, hotplug polling, getting started
+    keymap/                     keymap tab, keyboard view, keycode picker
+    lighting/                   lighting tab, channel cards, effect select,
+                                live preview
+    macro/                      macro editor (in development)
+src-tauri/                      Rust backend
+  src/hid.rs                    raw HID transport (usage page 0xFF60, usage 0x61)
+  src/definitions.rs            saved keyboard definitions (app data folder)
+  src/settings.rs               app settings such as the language
+  src/window.rs                 window sizing and the splash screen
+  src/lib.rs                    wires the modules and commands together
+  tauri.conf.json               windows, CSP and bundle settings
+tests/                          unit tests (Vitest), one file per module
+.github/workflows/release.yml   Windows + macOS release builds
 ```
+
+Imports use the `@/` alias for `src/` (e.g. `@/lib/keyboard/protocol`), set in
+`tsconfig.json` and `vite.config.ts`. Unit tests live in `tests/` and import the
+code the same way.
 
 ## Notes
 

@@ -6,8 +6,8 @@
  * EEPROM immediately), so we remember each channel's values from when we first
  * saw them and write them back on disconnect / app close unless saved.
  */
-import * as keyboard from "./protocol";
-import { LightValue } from "./protocol";
+import * as keyboard from "@/lib/keyboard/protocol";
+import { LightValue } from "@/lib/keyboard/protocol";
 
 export interface LightValues {
   brightness: number;

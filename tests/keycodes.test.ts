@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { eventCodeFor, isMacroKeycode, keycodeName, parseKeycode } from "./keycodes";
+import { eventCodeFor, isMacroKeycode, keycodeName, parseKeycode } from "@/lib/keyboard/keycodes";
 
 describe("parseKeycode / keycodeName", () => {
   const cases: [string, number][] = [

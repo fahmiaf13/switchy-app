@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { KleKey, layoutBounds } from "../kle";
+import { KleKey, layoutBounds } from "@/lib/keyboard/kle";
 import {
   Hsv,
   Led,
@@ -12,10 +12,10 @@ import {
   simulateBacklight,
   simulateMatrix,
   simulateStrip,
-} from "../effectSim";
-import { t, useLang } from "../i18n";
-import { eventCodeFor } from "../keycodes";
-import { Muted, cx } from "./ui";
+} from "@/lib/lighting/simulation";
+import { t, useLang } from "@/i18n";
+import { eventCodeFor } from "@/lib/keyboard/keycodes";
+import { Muted, cx } from "@/components/ui";
 
 const PAD = 14; // px around the keys inside the plate
 const MAX_UNIT = 46; // px per key unit at most

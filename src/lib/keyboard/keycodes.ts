@@ -2,7 +2,7 @@
  * QMK keycodes as used by the live-configuration protocol v12 (QMK ≥ 0.19).
  * Names follow QMK; labels are the short text shown on key caps.
  */
-import { t, Key } from "./i18n";
+import { t, Key } from "@/i18n";
 
 const NAMES = new Map<number, string>();
 const LABELS = new Map<number, string>();

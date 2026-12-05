@@ -1,8 +1,8 @@
 import { ReactNode } from "react";
-import { Key, t, useLang } from "../i18n";
-import { EffectPreview } from "./EffectPreview";
-import { CursorClickIcon, FolderOpenIcon, IconProps, UsbIcon } from "./icons";
-import { Card, Muted } from "./ui";
+import { Key, t, useLang } from "@/i18n";
+import { EffectPreview } from "@/features/lighting/EffectPreview";
+import { CursorClickIcon, FolderOpenIcon, IconProps, UsbIcon } from "@/components/icons";
+import { Card, Muted } from "@/components/ui";
 
 /** A slow rainbow wave on the idle keyboard illustration. */
 const IDLE_EFFECT = { effect: "cycle_left_right", value: 1, hue: 0, sat: 230, val: 210, speed: 60 };
@@ -26,7 +26,7 @@ export function GettingStarted() {
 
         <div className="flex flex-col items-center gap-1.5 text-center">
           <h2 className="text-xl font-black tracking-tight">{t("start.title")}</h2>
-          <Muted className="max-w-lg">{t("start.subtitle")}</Muted>
+          <Muted className="max-w-2xl">{t("start.subtitle")}</Muted>
         </div>
 
         <ol className="grid w-full max-w-3xl gap-3 sm:grid-cols-3">

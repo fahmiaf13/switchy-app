@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Fake keyboard: every command takes a few ms, and we record what reached it.
 const sent: [channel: number, valueId: number, data: number[]][] = [];
-vi.mock("./protocol", () => ({
+vi.mock("@/lib/keyboard/protocol", () => ({
   LightValue: { Brightness: 1, Effect: 2, EffectSpeed: 3, Color: 4 },
   setCustomValue: vi.fn(async (channel: number, valueId: number, ...data: number[]) => {
     await new Promise((r) => setTimeout(r, 5));
@@ -10,7 +10,7 @@ vi.mock("./protocol", () => ({
   }),
 }));
 
-const session = await import("./lightingSession");
+const session = await import("@/lib/lighting/session");
 const CH = 3;
 const CAPS = { speed: true, color: true };
 const BASE = { brightness: 255, effect: 45, speed: 128, hue: 10, sat: 237 };

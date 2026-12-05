@@ -1,6 +1,6 @@
 /** Keyboard definition: the JSON file describing a keyboard's matrix, layout and menus. */
 import { invoke } from "@tauri-apps/api/core";
-import { t } from "./i18n";
+import { t } from "@/i18n";
 
 export type LayoutLabel = string | string[];
 

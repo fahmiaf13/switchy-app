@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
-import * as keyboard from "../protocol";
-import { decodeMacro, encodeMacro, splitMacroBuffer } from "../macro";
-import { Badge, Button, CardTitle, Muted, cx } from "./ui";
-import { Message, t, useLang } from "../i18n";
-import { ChevronIcon, Dot, RefreshIcon, SaveIcon } from "./icons";
+import * as keyboard from "@/lib/keyboard/protocol";
+import { decodeMacro, encodeMacro, splitMacroBuffer } from "@/lib/keyboard/macro";
+import { Badge, Button, CardTitle, Muted, cx } from "@/components/ui";
+import { Message, t, useLang } from "@/i18n";
+import { ChevronIcon, Dot, RefreshIcon, SaveIcon } from "@/components/icons";
+import { errorMessage } from "@/lib/format";
 
 interface Props {
   count: number;
   onStatus: (msg: Message) => void;
 }
 
-const errorMessage = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 const Code = ({ children }: { children: React.ReactNode }) => (
   <code className="rounded-md border border-ink/30 bg-cream-200 px-1.5 py-0.5 font-mono text-xs">{children}</code>

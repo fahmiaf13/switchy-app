@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { PickerGroup, isMacroKeycode, keycodeHelp, keycodeLabel, keycodeName, parseKeycode } from "../keycodes";
-import { Button, CardTitle, InDevelopmentBadge, Input, Muted, Tab } from "./ui";
-import { t, useLang } from "../i18n";
-import { CheckIcon } from "./icons";
+import { PickerGroup, isMacroKeycode, keycodeHelp, keycodeLabel, keycodeName, parseKeycode } from "@/lib/keyboard/keycodes";
+import { Button, CardTitle, InDevelopmentBadge, Input, Muted, Tab } from "@/components/ui";
+import { t, useLang } from "@/i18n";
+import { CheckIcon } from "@/components/icons";
 
 interface Props {
   groups: PickerGroup[];

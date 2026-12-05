@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { t } from "./i18n";
+import { t } from "@/i18n";
 
 /**
  * Command IDs of QMK's live-configuration protocol, version 12
@@ -53,6 +53,13 @@ export interface DeviceInfo {
   productId: number;
   productName: string;
   manufacturer: string;
+}
+
+/** What we read from a keyboard right after connecting. */
+export interface KeyboardInfo {
+  protocol: number;
+  layerCount: number;
+  macroCount: number;
 }
 
 export const listDevices = () => invoke<DeviceInfo[]>("list_devices");

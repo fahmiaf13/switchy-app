@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decodeMacro, encodeMacro, splitMacroBuffer } from "./macro";
+import { decodeMacro, encodeMacro, splitMacroBuffer } from "@/lib/keyboard/macro";
 
 const ch = (s: string) => [...s].map((c) => c.charCodeAt(0));
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arrangeKeys, layoutBounds, parseKle } from "./kle";
+import { arrangeKeys, layoutBounds, parseKle } from "@/lib/keyboard/kle";
 
 /** KLE legend with "row,col" top-left and an optional "group,choice" bottom-right. */
 const key = (pos: string, option?: string) => (option ? `${pos}\n\n\n\n\n\n\n\n${option}` : pos);

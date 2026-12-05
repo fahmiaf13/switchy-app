@@ -7,7 +7,7 @@
  *
  * Class names must stay literal strings so Tailwind can find them.
  */
-import { cx } from "./ui";
+import { cx } from "@/components/ui";
 
 export interface IconProps {
   className?: string;

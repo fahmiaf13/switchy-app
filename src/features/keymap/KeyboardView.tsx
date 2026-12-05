@@ -1,7 +1,7 @@
-import { KleKey, layoutBounds } from "../kle";
-import { keycodeLabel, keycodeName } from "../keycodes";
-import { cx } from "./ui";
-import { t, useLang } from "../i18n";
+import { KleKey, layoutBounds } from "@/lib/keyboard/kle";
+import { keycodeLabel, keycodeName } from "@/lib/keyboard/keycodes";
+import { cx } from "@/components/ui";
+import { t, useLang } from "@/i18n";
 
 const U = 56; // pixels per key unit
 

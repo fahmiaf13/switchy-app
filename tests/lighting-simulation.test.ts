@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { hsvToRgb, ignoredSettings, isReactive, normaliseEffect, simulateMatrix, simulateStrip } from "./effectSim";
-import { BUILTIN_EFFECTS, effectsFromMenus, titleCase } from "./lightingEffects";
+import { hsvToRgb, ignoredSettings, isReactive, normaliseEffect, simulateMatrix, simulateStrip } from "@/lib/lighting/simulation";
+import { BUILTIN_EFFECTS, effectsFromMenus, titleCase } from "@/lib/lighting/effects";
 
 const LEDS = Array.from({ length: 60 }, (_, i) => ({ x: (i % 15) * 16, y: Math.floor(i / 15) * 16 }));
 const params = (effect: string, value = 1) => ({ effect, value, hue: 10, sat: 237, val: 255, speed: 128 });

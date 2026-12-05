@@ -19,7 +19,7 @@ import {
   parseDefinition,
   storeDefinition,
   unpackLayoutOptions,
-} from "./definition";
+} from "@/lib/keyboard/definition";
 
 const RAW = {
   name: "ESSENTIAL65W",
