@@ -1,0 +1,26 @@
+@import "tailwindcss";
+@import "@fontsource-variable/nunito";
+/* Same design tokens as the app. */
+@import "../../../src/styles/theme.css";
+@plugin "@iconify/tailwind4";
+
+/* App components used on this site: let Tailwind see their classes. */
+@source "../../../src/components";
+@source "../../../src/features/lighting/EffectPreview.tsx";
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  html,
+  body {
+    @apply bg-cream font-sans text-ink antialiased;
+  }
+  ::selection {
+    @apply bg-mustard text-ink;
+  }
+}
+
+@utility card {
+  @apply rounded-2xl border-[3px] border-ink bg-white p-6 shadow-pop;
+}

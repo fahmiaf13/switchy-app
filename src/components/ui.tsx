@@ -1,7 +1,24 @@
 import { t } from "@/i18n";
 import { ButtonHTMLAttributes, HTMLAttributes, InputHTMLAttributes, forwardRef } from "react";
+import { extendTailwindMerge } from "tailwind-merge";
 
-export const cx = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(" ");
+// tailwind-merge knows Tailwind's own scales; the theme's custom tokens
+// (src/styles/theme.css) are added here so it can tell them apart too.
+const merge = extendTailwindMerge({
+  extend: {
+    theme: {
+      shadow: ["pop", "pop-sm", "pop-lg"],
+      animate: ["wobble", "slide", "pop-in"],
+    },
+  },
+});
+
+/**
+ * Joins class names, skipping falsy ones. When two classes set the same thing
+ * (e.g. `bg-paper` from a component and `bg-white` passed in `className`), the
+ * last one wins, so components can be restyled from outside.
+ */
+export const cx = (...parts: (string | false | null | undefined)[]) => merge(parts.filter(Boolean).join(" "));
 
 type Variant = "default" | "primary" | "dark" | "ghost";
 
@@ -16,23 +33,30 @@ const variants: Record<Variant, string> = {
   ghost: "border-transparent bg-transparent text-ink-soft hover:border-ink hover:bg-cream-200 hover:text-ink",
 };
 
+type Size = "md" | "lg";
+const sizes: Record<Size, string> = {
+  md: "gap-1.5 px-3.5 py-1.5 text-sm",
+  /** Big call-to-action buttons (website). */
+  lg: "gap-2 px-5 py-2.5 text-base",
+};
+
+/** Button look as classes, for elements that act like buttons but aren't (e.g. links on the website). */
+export const buttonClass = (variant: Variant = "default", className?: string, size: Size = "md") =>
+  cx(
+    "inline-flex cursor-pointer items-center justify-center rounded-xl border-2 font-extrabold",
+    sizes[size],
+    "transition-all duration-100 select-none",
+    "disabled:pointer-events-none disabled:opacity-40",
+    variants[variant],
+    className,
+  );
+
 export function Button({
   variant = "default",
   className,
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {
-  return (
-    <button
-      {...props}
-      className={cx(
-        "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border-2 px-3.5 py-1.5 text-sm font-extrabold",
-        "transition-all duration-100 select-none",
-        "disabled:pointer-events-none disabled:opacity-40",
-        variants[variant],
-        className,
-      )}
-    />
-  );
+  return <button {...props} className={buttonClass(variant, className)} />;
 }
 
 /** Segmented tab button: dark when active. */

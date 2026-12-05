@@ -93,8 +93,12 @@ function subscribe(fn: () => void) {
   };
 }
 
-/** Current language; re-renders the component when it changes. */
-export const useLang = () => useSyncExternalStore(subscribe, getLang);
+/**
+ * Current language; re-renders the component when it changes. The third
+ * argument makes it work in server rendering too (the website renders app
+ * components at build time).
+ */
+export const useLang = () => useSyncExternalStore(subscribe, getLang, getLang);
 
 /**
  * A user-facing message. Pass a function (e.g. `() => t("status.saving")`) so

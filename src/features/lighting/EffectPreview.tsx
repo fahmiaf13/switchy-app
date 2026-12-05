@@ -154,6 +154,7 @@ export function EffectPreview({ kind, keys, params, effectLabel, layer0, bare = 
   useEffect(() => {
     const el = wrapRef.current;
     if (!el) return;
+    setWidth(el.clientWidth); // right away, not only when the observer first reports
     const ro = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
     ro.observe(el);
     return () => ro.disconnect();

@@ -214,7 +214,7 @@ src-tauri/                      Rust backend
 tests/                          unit tests (Vitest), one file per module
 scripts/sync-version.mjs        copies the version into Cargo.toml (pnpm version)
 scripts/build-definitions.mjs   rebuilds src-tauri/resources/definitions
-website/                        landing page (Nuxt), deployed on Vercel
+website/                        landing page (Astro + React), deployed on Vercel
 .github/workflows/release.yml   Windows + macOS release builds
 ```
 
@@ -222,16 +222,25 @@ Imports use the `@/` alias for `src/` (e.g. `@/lib/keyboard/protocol`), set in `
 
 ### Landing page
 
-The website lives in `website/` (Nuxt 4, generated as a static site) and has its own dependencies. Its animated hero keyboard reuses the app's effect simulation (`src/lib/lighting/simulation.ts`) through the `@switchy` alias, and its download button points at the latest GitHub release.
+The website lives in `website/`: [Astro](https://astro.build) with React, generated as a static site, English at `/` and Indonesian at `/id/`. It has its own dependencies.
+
+It reuses the app instead of copying it:
+
+- **Components**: `website/` uses the same `@/` alias as the app, so it imports app components directly, e.g. `Card`, `buttonClass` and icons from `@/components/…`, rendered to plain HTML at build time. The animated hero keyboard is the app's own `EffectPreview` (Lighting tab), the only part that runs as React in the browser.
+- **Design tokens**: colours, font, shadows and animations live in `src/styles/theme.css`, imported by both the app and the site.
+
+Keep app code that the site imports safe for server rendering (no `window`/`document` access when a module loads).
+
+Shared components accept a `className` to restyle them: `cx()` (in `src/components/ui.tsx`) uses [tailwind-merge](https://github.com/dcastil/tailwind-merge), so a conflicting class passed in wins, e.g. `<Card className="bg-white">`. When adding a custom token to `theme.css` (a new shadow or animation), add it to the `extendTailwindMerge` config there too.
 
 ```sh
 cd website
 pnpm install
-pnpm dev            # http://localhost:3000
-pnpm generate       # static build in website/.output/public
+pnpm dev            # http://localhost:4321
+pnpm build          # static build in website/dist
 ```
 
-**Deploying on Vercel:** import the repository, set **Root Directory** to `website` and keep **"Include files outside the root directory in the Build Step"** enabled (the site imports from `../src`). The build settings come from `website/vercel.json`, which also skips builds when neither the site nor the simulation changed.
+**Deploying on Vercel:** import the repository, set **Root Directory** to `website` and keep **"Include files outside the root directory in the Build Step"** enabled (the site imports from `../src`). The build settings come from `website/vercel.json`, which also skips builds when neither the site nor the app code it uses changed.
 
 ### Releasing a new version
 

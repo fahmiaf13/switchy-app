@@ -1,7 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": "nuxtjs",
+  "framework": "astro",
   "installCommand": "pnpm install",
-  "buildCommand": "pnpm generate",
-  "ignoreCommand": "git diff HEAD^ HEAD --quiet -- . ../src/lib/lighting/simulation.ts"
+  "buildCommand": "pnpm build",
+  "outputDirectory": "dist",
+  "ignoreCommand": "git diff HEAD^ HEAD --quiet -- . ../src/lib ../src/components ../src/features/lighting ../src/styles ../src/assets"
 }

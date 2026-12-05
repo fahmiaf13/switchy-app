@@ -1,0 +1,259 @@
+---
+/**
+ * The whole landing page for one language. Static parts use the app's own
+ * React components (Card, Badge, button styles, icons), rendered to plain
+ * HTML at build time; only the keyboard preview runs in the browser.
+ */
+import { Badge, Card, buttonClass, cx } from "@/components/ui";
+import {
+  BackupIcon,
+  ChevronIcon,
+  CursorClickIcon,
+  FlagGbIcon,
+  FlagIdIcon,
+  FolderOpenIcon,
+  KeyboardIcon,
+  LightbulbIcon,
+  UndoIcon,
+  UpdateIcon,
+  UsbIcon,
+} from "@/components/icons";
+import ShowcasePreview from "./ShowcasePreview";
+import { type Lang, type TextKey, REPO_URL, RELEASES_URL, languages, useTranslations } from "../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+const logo = `${import.meta.env.BASE_URL}logo.png`;
+
+const features: { Icon: typeof KeyboardIcon | null; icon?: string; title: TextKey; text: TextKey; tint: string }[] = [
+  { Icon: KeyboardIcon, title: "features.keymap.title", text: "features.keymap.text", tint: "bg-mustard" },
+  { Icon: LightbulbIcon, title: "features.lighting.title", text: "features.lighting.text", tint: "bg-tomato text-cream" },
+  { Icon: UndoIcon, title: "features.safe.title", text: "features.safe.text", tint: "bg-cream-300" },
+  { Icon: BackupIcon, title: "features.backup.title", text: "features.backup.text", tint: "bg-cream-300" },
+  { Icon: UpdateIcon, title: "features.update.title", text: "features.update.text", tint: "bg-mustard" },
+  { Icon: null, icon: "icon-[ph--translate-bold]", title: "features.lang.title", text: "features.lang.text", tint: "bg-tomato text-cream" },
+];
+
+const steps: { Icon: typeof UsbIcon; title: TextKey; text: TextKey }[] = [
+  { Icon: UsbIcon, title: "how.step1.title", text: "how.step1.text" },
+  { Icon: CursorClickIcon, title: "how.step2.title", text: "how.step2.text" },
+  { Icon: FolderOpenIcon, title: "how.step3.title", text: "how.step3.text" },
+];
+
+const faqs: [TextKey, TextKey][] = [
+  ["faq.q1", "faq.a1"],
+  ["faq.q2", "faq.a2"],
+  ["faq.q3", "faq.a3"],
+  ["faq.q4", "faq.a4"],
+];
+
+const nav: [string, TextKey][] = [
+  ["#features", "nav.features"],
+  ["#how", "nav.how"],
+  ["#faq", "nav.faq"],
+];
+
+const FLAGS = { en: FlagGbIcon, id: FlagIdIcon };
+---
+
+<header class="sticky top-0 z-20 border-b-[3px] border-ink bg-cream/90 backdrop-blur">
+  <div class="mx-auto flex max-w-6xl items-center gap-6 px-5 py-3">
+    <a href={languages[lang].path} class="flex items-center gap-2 text-xl font-black">
+      <img src={logo} alt="" class="size-9" />
+      Switchy
+    </a>
+    <nav class="hidden gap-5 text-sm font-extrabold md:flex">
+      {
+        nav.map(([href, key]) => (
+          <a href={href} class="decoration-mustard decoration-[3px] underline-offset-4 hover:underline">
+            {t(key)}
+          </a>
+        ))
+      }
+    </nav>
+    <div class="ml-auto flex items-center gap-2">
+      <!-- Same segmented language switch as the app's header. -->
+      <div
+        role="group"
+        aria-label={t("nav.language")}
+        class="flex h-8 items-center gap-0.5 rounded-xl border-2 border-ink bg-paper p-0.5 shadow-pop-sm"
+      >
+        {
+          (Object.keys(languages) as Lang[]).map((code) => {
+            const Flag = FLAGS[code];
+            const active = code === lang;
+            return (
+              <a
+                href={languages[code].path}
+                data-lang={code}
+                title={languages[code].name}
+                aria-label={languages[code].name}
+                aria-current={active ? "page" : undefined}
+                class={cx(
+                  "flex h-full items-center gap-1.5 rounded-lg px-2 text-xs font-extrabold transition-colors",
+                  active ? "bg-ink text-cream" : "text-ink-soft hover:bg-cream-200 hover:text-ink",
+                )}
+              >
+                <Flag className="rounded-full ring-1 ring-ink/30" />
+                {languages[code].label}
+              </a>
+            );
+          })
+        }
+      </div>
+      <a href={REPO_URL} target="_blank" rel="noopener" aria-label="GitHub" class={buttonClass("default", "hidden size-8 p-0 sm:inline-flex")}>
+        <span class="icon-[ph--github-logo-bold] size-5" aria-hidden="true"></span>
+      </a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- Hero -->
+  <section class="mx-auto grid max-w-6xl items-center gap-12 px-5 pt-16 pb-20 lg:grid-cols-[1fr_1.15fr]">
+    <div class="flex flex-col items-start gap-6">
+      <Badge className="-rotate-2 border-[3px] bg-mustard px-3 py-1 font-black tracking-wide uppercase shadow-pop-sm">{t("hero.badge")}</Badge>
+      <h1 class="text-5xl leading-[1.05] font-black tracking-tight sm:text-6xl">{t("hero.title")}</h1>
+      <p class="max-w-xl text-lg font-semibold text-ink-soft">{t("hero.text")}</p>
+      <div class="flex flex-wrap items-center gap-3">
+        <a
+          href={RELEASES_URL}
+          target="_blank"
+          rel="noopener"
+          data-download
+          data-os-label={t("hero.download", { os: "{os}" })}
+          class={buttonClass("primary", "shadow-pop", "lg")}
+        >
+          <span data-download-icon class="icon-[ph--download-simple-bold] size-6" aria-hidden="true"></span>
+          <span data-download-text>{t("hero.downloadAll")}</span>
+        </a>
+        <a href={REPO_URL} target="_blank" rel="noopener" class={buttonClass("default", "shadow-pop", "lg")}>
+          <span class="icon-[ph--github-logo-bold] size-5" aria-hidden="true"></span>
+          {t("hero.github")}
+        </a>
+      </div>
+      <p
+        class="min-h-5 text-sm font-bold text-ink-soft"
+        data-release-info
+        data-version={t("hero.version", { v: "{v}" })}
+        data-no-release={t("hero.noRelease")}
+      >
+      </p>
+    </div>
+
+    <!-- Not tilted: a rotated canvas gets jagged edges (browsers do not anti-alias them). -->
+    <div class="rounded-2xl border-[3px] border-ink bg-cream-200 p-4 shadow-pop sm:p-6">
+      <ShowcasePreview client:visible hint={t("preview.hint")} />
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section id="features" class="scroll-mt-20 border-y-[3px] border-ink bg-cream-200">
+    <div class="mx-auto max-w-6xl px-5 py-20">
+      <h2 class="mb-10 text-center text-4xl font-black">{t("features.title")}</h2>
+      <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {
+          features.map(({ Icon, icon, title, text, tint }) => (
+            <Card className="bg-white">
+              <span class={cx("flex size-12 items-center justify-center rounded-xl border-[3px] border-ink shadow-pop-sm", tint)}>
+                {Icon ? <Icon className="size-6" /> : <span class={cx(icon, "size-6")} aria-hidden="true" />}
+              </span>
+              <h3 class="text-lg font-black">{t(title)}</h3>
+              <p class="font-semibold text-ink-soft">{t(text)}</p>
+            </Card>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- How it works -->
+  <section id="how" class="mx-auto max-w-6xl scroll-mt-20 px-5 py-20">
+    <h2 class="mb-10 text-center text-4xl font-black">{t("how.title")}</h2>
+    <ol class="grid gap-6 md:grid-cols-3">
+      {
+        steps.map(({ Icon, title, text }, i) => (
+          <li class="relative">
+            <span class="absolute -top-5 left-5 z-10 flex size-10 items-center justify-center rounded-full border-[3px] border-ink bg-mustard text-lg font-black shadow-pop-sm">
+              {i + 1}
+            </span>
+            <Card className="h-full bg-white pt-8">
+              <Icon className="size-8" />
+              <h3 class="text-lg font-black">{t(title)}</h3>
+              <p class="font-semibold text-ink-soft">{t(text)}</p>
+            </Card>
+          </li>
+        ))
+      }
+    </ol>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq" class="scroll-mt-20 border-y-[3px] border-ink bg-cream-200">
+    <div class="mx-auto max-w-3xl px-5 py-20">
+      <h2 class="mb-10 text-center text-4xl font-black">{t("faq.title")}</h2>
+      <div class="flex flex-col gap-4">
+        {
+          faqs.map(([q, a]) => (
+            <details class="group rounded-2xl border-[3px] border-ink bg-white shadow-pop">
+              <summary class="flex cursor-pointer list-none items-center justify-between gap-4 px-6 py-4 text-lg font-black">
+                {t(q)}
+                <ChevronIcon className="size-5 transition-transform group-open:rotate-180" />
+              </summary>
+              <p class="px-6 pb-5 font-semibold text-ink-soft">{t(a)}</p>
+            </details>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- Call to action -->
+  <section class="mx-auto max-w-6xl px-5 py-20">
+    <div class="flex flex-col items-center gap-5 rounded-2xl border-[3px] border-ink bg-mustard px-6 py-14 text-center shadow-pop-lg">
+      <img src={logo} alt="" class="animate-wobble size-20" />
+      <h2 class="text-4xl font-black">{t("cta.title")}</h2>
+      <p class="max-w-lg text-lg font-semibold">{t("cta.text")}</p>
+      <a
+        href={RELEASES_URL}
+        target="_blank"
+        rel="noopener"
+        data-download
+        data-os-label={t("hero.download", { os: "{os}" })}
+        class={buttonClass("default", "shadow-pop", "lg")}
+      >
+        <span data-download-icon class="icon-[ph--download-simple-bold] size-6" aria-hidden="true"></span>
+        <span data-download-text>{t("hero.downloadAll")}</span>
+      </a>
+    </div>
+  </section>
+</main>
+
+<footer class="border-t-[3px] border-ink">
+  <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-6 text-sm font-bold text-ink-soft">
+    <span class="flex items-center gap-2">
+      <img src={logo} alt="" class="size-6" />
+      Switchy · {t("footer.made", { author: "fahmiaf13" })} · <a href={`${REPO_URL}/blob/main/LICENSE`} class="hover:text-ink">{t("footer.license")}</a>
+    </span>
+    <a href={REPO_URL} target="_blank" rel="noopener" class="flex items-center gap-1 hover:text-ink">
+      <span class="icon-[ph--github-logo-bold] size-4" aria-hidden="true"></span>
+      GitHub
+    </a>
+  </div>
+</footer>
+
+<script>
+  import "../scripts/release";
+
+  // Remember a language picked by hand, so the browser-language redirect stops.
+  document.querySelectorAll<HTMLAnchorElement>("a[data-lang]").forEach((a) =>
+    a.addEventListener("click", () => {
+      try {
+        localStorage.setItem("switchy-site:lang", a.dataset.lang ?? "en");
+      } catch {}
+    }),
+  );
+</script>
