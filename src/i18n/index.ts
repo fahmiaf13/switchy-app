@@ -11,9 +11,10 @@ import { en, type Key } from "./en";
 import { id } from "./id";
 
 export type Lang = "en" | "id";
-export const LANGS: { id: Lang; label: string }[] = [
-  { id: "en", label: "EN" },
-  { id: "id", label: "ID" },
+/** `name` is the language's own name (not translated), for tooltips and screen readers. */
+export const LANGS: { id: Lang; label: string; name: string }[] = [
+  { id: "en", label: "EN", name: "English" },
+  { id: "id", label: "ID", name: "Bahasa Indonesia" },
 ];
 
 export type { Key };

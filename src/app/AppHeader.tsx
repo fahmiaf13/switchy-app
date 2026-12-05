@@ -1,7 +1,9 @@
 import logo from "@/assets/logo.png";
-import { AlertIcon, LoaderIcon } from "@/components/icons";
+import { AlertIcon, FlagGbIcon, FlagIdIcon, IconProps, LoaderIcon } from "@/components/icons";
 import { Muted, Tab, cx } from "@/components/ui";
-import { LANGS, setLang, t, useLang } from "@/i18n";
+import { LANGS, Lang, setLang, t, useLang } from "@/i18n";
+
+const FLAGS: Record<Lang, (p: IconProps) => React.ReactNode> = { en: FlagGbIcon, id: FlagIdIcon };
 
 interface Props {
   statusText: string;
@@ -41,12 +43,21 @@ export function AppHeader({ statusText, busy, isError }: Props) {
         )}
         <div role="group" aria-label={t("app.language")} className="flex gap-1.5">
           {LANGS.map((l) => (
-            <Tab key={l.id} active={lang === l.id} onClick={() => setLang(l.id)} className="px-2.5 py-1 text-xs">
-              {l.label}
-            </Tab>
+            <LangButton key={l.id} lang={l.id} label={l.label} name={l.name} active={lang === l.id} />
           ))}
         </div>
       </div>
     </header>
+  );
+}
+
+/** One language button: flag + short code, with the full language name as its accessible name. */
+function LangButton({ lang, label, name, active }: { lang: Lang; label: string; name: string; active: boolean }) {
+  const Flag = FLAGS[lang];
+  return (
+    <Tab active={active} onClick={() => setLang(lang)} title={name} aria-label={name} aria-pressed={active} className="px-2.5 py-1 text-xs">
+      <Flag className="rounded-full ring-1 ring-ink/30" />
+      {label}
+    </Tab>
   );
 }

@@ -39,6 +39,10 @@ export const AlertIcon = icon("icon-[ph--warning-circle-bold]");
 const Spinner = icon("icon-[ph--circle-notch-bold]");
 export const LoaderIcon = ({ className }: IconProps) => <Spinner className={cx("animate-spin", className)} />;
 
+// Flags (Iconify Circle Flags, full colour) for the language switch.
+export const FlagGbIcon = icon("icon-[circle-flags--gb]");
+export const FlagIdIcon = icon("icon-[circle-flags--id]");
+
 /** Small filled dot used for "unsaved" markers. */
 export const Dot = ({ className }: IconProps) => (
   <span aria-hidden className={cx("inline-block size-2 shrink-0 rounded-full bg-current", className)} />
