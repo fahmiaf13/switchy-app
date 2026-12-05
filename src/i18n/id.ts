@@ -153,5 +153,5 @@ export const id: Record<Key, string> = {
   "preview.reactive": "Ketik di keyboard Anda atau klik tombol di sini untuk memicu efek.",
   "preview.generic": "Menampilkan layout 60% umum; muat definisi keyboard untuk melihat keyboard Anda.",
   "preview.ignoresHue": "Efek ini memakai warnanya sendiri, jadi Warna (hue) tidak berpengaruh.",
-  "preview.ignoresSpeed": "Efek ini tidak beranimasi, jadi Kecepatan efek tidak berpengaruh.",
+  "preview.ignoresSpeed": "Efek ini tidak memakai Kecepatan efek, jadi mengubahnya tidak berpengaruh.",
 };

@@ -76,11 +76,16 @@ export interface PreviewLayout {
   leds: Led[];
   /** KeyboardEvent.code per key (for mirroring real typing). */
   codes: (string | null)[];
+  /** Whether each key counts as a modifier (for Alphas Mods). */
+  modifiers: boolean[];
   /** True when showing the generic 60% layout. */
   generic: boolean;
 }
 
 /** Key geometry and LED positions for the preview (and the effect gallery). */
+/** Keys QMK typically flags as LED_FLAG_MODIFIER: everything except letters, digits, space and punctuation. */
+const TYPING_KEY = /^(Key[A-Z]|Digit\d|Numpad\d|Space|Minus|Equal|BracketLeft|BracketRight|Backslash|IntlBackslash|Semicolon|Quote|Backquote|Comma|Period|Slash)$/;
+
 export function buildLayout(keys: KleKey[] | null, layer0: number[][] | null): PreviewLayout {
   const generic = !(keys && keys.length);
   const ks = generic ? fallbackKeys() : keys;
@@ -97,7 +102,8 @@ export function buildLayout(keys: KleKey[] | null, layer0: number[][] | null): P
         const code = layer0?.[k.row]?.[k.col];
         return code === undefined ? null : eventCodeFor(code);
       });
-  return { keys: ks, bounds: b, bw, bh, leds, codes, generic };
+  const modifiers = codes.map((c) => !c || !TYPING_KEY.test(c));
+  return { keys: ks, bounds: b, bw, bh, leds, codes, modifiers, generic };
 }
 
 interface Props {
@@ -167,7 +173,7 @@ export function EffectPreview({ kind, keys, params, effectLabel, layer0, bare = 
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const { keys: ks, bounds: b, leds } = layout;
+    const { keys: ks, bounds: b, leds, modifiers } = layout;
     const start = performance.now();
     let nextAuto = 0;
     pressesRef.current = [];
@@ -190,8 +196,8 @@ export function EffectPreview({ kind, keys, params, effectLabel, layer0, bare = 
 
       let keyColors: Hsv[];
       let strip: Hsv[] = [];
-      if (kind === "rgbMatrix") keyColors = simulateMatrix(leds, p, ms, presses, false);
-      else if (kind === "ledMatrix") keyColors = simulateMatrix(leds, p, ms, presses, true);
+      if (kind === "rgbMatrix") keyColors = simulateMatrix(leds, p, ms, presses, false, { modifiers });
+      else if (kind === "ledMatrix") keyColors = simulateMatrix(leds, p, ms, presses, true, { modifiers });
       else if (kind === "backlight") keyColors = simulateBacklight(leds.length, p, ms);
       else {
         keyColors = leds.map(() => [0, 0, 0]);

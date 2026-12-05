@@ -68,57 +68,127 @@ function rand(...n: number[]): number {
 const CX = 112;
 const CY = 32;
 
-/** QMK's scale16by8(g_rgb_timer, speed / div) as an 8-bit time value. */
-const effectTime = (ms: number, speed: number, div = 4) => wrap8((ms * (speed / div + 1)) / 256);
+// ---- Animation clocks --------------------------------------------------------------
+// QMK effects derive an 8-bit `time` from the timer (ms) and the speed setting,
+// through one of a few "runners" (quantum/rgb_matrix/animations/runners/*.h):
+//   time = scale16by8(g_rgb_timer, k) = g_rgb_timer * k / 256, wrapping at 256
+// with a different k per runner. Getting k right is what makes the preview move
+// as fast as the keyboard.
 
-/** Reactive "tick" since a press: 0 → 255 over a time driven by speed. */
+type Clock = "i" | "dxdy" | "sincos" | "bloom";
+
+const CLOCK_K: Record<Clock, (speed: number) => number> = {
+  i: (s) => Math.floor(s / 4) + 1, // effect_runner_i: qadd8(speed / 4, 1)
+  dxdy: (s) => Math.floor(s / 2), // effect_runner_dx_dy(_dist): speed / 2
+  sincos: (s) => Math.floor(s / 4), // effect_runner_sin_cos_i: speed / 4
+  bloom: (s) => Math.floor(s / 10) + 1, // flower_blooming: qadd8(speed / 10, 1)
+};
+
+/** The 8-bit animation time QMK computes for `clock` at `ms`. */
+export const qmkTime = (clock: Clock, ms: number, speed: number) => wrap8((ms * CLOCK_K[clock](speed)) / 256);
+
+/** Reactive "tick" since a press (effect_runner_reactive): grows by (speed + 1) / 256 per ms. */
 const reactiveTick = (elapsed: number, speed: number) => (elapsed * (speed + 1)) / 256;
+
+/** QMK renders at most once per RGB_MATRIX_LED_FLUSH_LIMIT (16 ms); frame-counted effects depend on it. */
+const FRAME_MS = 16;
 
 // ---- RGB / LED matrix ---------------------------------------------------------
 
-type PerLed = (led: Led, i: number, base: Hsv, time: number, speed: number) => Hsv;
+type PerLed = (led: Led, base: Hsv, time: number, speed: number) => Hsv;
+interface Simple {
+  clock: Clock;
+  fn: PerLed;
+}
 
-const hueShift =
-  (f: (dx: number, dy: number, led: Led, time: number) => number): PerLed =>
-  (led, _i, [h, s, v], time) => [h + f(led.x - CX, led.y - CY, led, time), s, v];
+const dxy = (led: Led) => [led.x - CX, led.y - CY] as const;
 
-const SIMPLE: Record<string, PerLed> = {
-  solid_color: (_l, _i, b) => b,
-  alphas_mods: (_l, _i, b) => b,
-  gradient_up_down: (led, _i, [h, s, v], _t, speed) => [h + scale8(abs8(led.y - CY) * 3, scale8(64, speed)), s, v],
-  gradient_left_right: (led, _i, [h, s, v], _t, speed) => [h + (scale8(64, speed) * led.x) / 32, s, v],
-  band_sat: (led, _i, [h, s, v], t) => [h, scale8(clamp8(s - abs8(scale8(led.x, 228) + 28 - t) * 8), s), v],
-  band_val: (led, _i, [h, s, v], t) => [h, s, scale8(clamp8(v - abs8(scale8(led.x, 228) + 28 - t) * 8), v)],
-  band_pinwheel_sat: (led, _i, [h, s, v], t) => [h, scale8(wrap8(s - t - atan2_8(led.y - CY, led.x - CX) * 3), s), v],
-  band_pinwheel_val: (led, _i, [h, s, v], t) => [h, s, scale8(wrap8(v - t - atan2_8(led.y - CY, led.x - CX) * 3), v)],
-  band_spiral_sat: (led, _i, [h, s, v], t) => {
-    const dx = led.x - CX;
-    const dy = led.y - CY;
-    return [h, scale8(wrap8(s + Math.hypot(dx, dy) - t - atan2_8(dy, dx)), s), v];
+/** Effects that only depend on the LED position, the time and the settings. */
+const SIMPLE: Record<string, Simple> = {
+  solid_color: { clock: "i", fn: (_l, b) => b },
+  // gradient_* and alphas_mods: static; speed sets the hue spread / modifier hue (handled below for mods).
+  gradient_up_down: { clock: "i", fn: (led, [h, s, v], _t, speed) => [h + scale8(64, speed) * Math.floor(led.y / 16), s, v] },
+  gradient_left_right: { clock: "i", fn: (led, [h, s, v], _t, speed) => [h + (scale8(64, speed) * led.x) / 32, s, v] },
+  // colorband_*
+  band_sat: { clock: "i", fn: (led, [h, s, v], t) => [h, scale8(clamp8(s - abs8(scale8(led.x, 228) + 28 - t) * 8), s), v] },
+  band_val: { clock: "i", fn: (led, [h, s, v], t) => [h, s, scale8(clamp8(v - abs8(scale8(led.x, 228) + 28 - t) * 8), v)] },
+  band_pinwheel_sat: {
+    clock: "dxdy",
+    fn: (led, [h, s, v], t) => [h, scale8(wrap8(s - t - atan2_8(led.y - CY, led.x - CX) * 3), s), v],
   },
-  band_spiral_val: (led, _i, [h, s, v], t) => {
-    const dx = led.x - CX;
-    const dy = led.y - CY;
-    return [h, s, scale8(wrap8(v + Math.hypot(dx, dy) - t - atan2_8(dy, dx)), v)];
+  band_pinwheel_val: {
+    clock: "dxdy",
+    fn: (led, [h, s, v], t) => [h, s, scale8(wrap8(v - t - atan2_8(led.y - CY, led.x - CX) * 3), v)],
   },
-  cycle_all: (_l, _i, [, s, v], t) => [t, s, v],
-  cycle_left_right: (led, _i, [, s, v], t) => [led.x - t, s, v],
-  cycle_up_down: (led, _i, [, s, v], t) => [led.y - t, s, v],
-  rainbow_moving_chevron: hueShift((_dx, dy, led, t) => abs8(dy) + (led.x - t)),
-  cycle_out_in: hueShift((dx, dy, _l, t) => (3 * Math.hypot(dx, dy)) / 2 + t),
-  cycle_out_in_dual: hueShift((dx, dy, _l, t) => 3 * Math.hypot(CX / 2 - abs8(dx), dy) + t),
-  cycle_pinwheel: hueShift((dx, dy, _l, t) => atan2_8(dy, dx) + t),
-  cycle_spiral: hueShift((dx, dy, _l, t) => Math.hypot(dx, dy) - t - atan2_8(dy, dx)),
-  dual_beacon: hueShift((dx, dy, _l, t) => (dy * (cos8(t) - 128) + dx * (sin8(t) - 128)) / 128),
-  rainbow_beacon: hueShift((dx, dy, _l, t) => (dy * 2 * (cos8(t) - 128) + dx * 2 * (sin8(t) - 128)) / 128),
-  rainbow_pinwheels: hueShift((dx, dy, _l, t) => (dy * 3 * (cos8(t) - 128) + (56 - abs8(dx)) * 3 * (sin8(t) - 128)) / 128),
-  flower_blooming: hueShift((dx, dy, _l, t) => (abs8(dy) * 3 * (cos8(t) - 128) + abs8(dx) * 3 * (sin8(t) - 128)) / 128 + t),
-  hue_breathing: (_l, _i, [h, s, v], t) => [h + scale8(abs8(sin8(t) - 128) * 2, 12), s, v],
-  hue_pendulum: (led, _i, [h, s, v], t) => [h + scale8(abs8(wrap8(sin8(t) + led.x) - 128) * 2, 12), s, v],
-  hue_wave: (led, _i, [h, s, v], t) => [h + scale8(abs8(led.x - t), 24), s, v],
+  band_spiral_sat: {
+    clock: "dxdy",
+    fn: (led, [h, s, v], t) => {
+      const [dx, dy] = dxy(led);
+      return [h, scale8(wrap8(s + Math.hypot(dx, dy) - t - atan2_8(dy, dx)), s), v];
+    },
+  },
+  band_spiral_val: {
+    clock: "dxdy",
+    fn: (led, [h, s, v], t) => {
+      const [dx, dy] = dxy(led);
+      return [h, s, scale8(wrap8(v + Math.hypot(dx, dy) - t - atan2_8(dy, dx)), v)];
+    },
+  },
+  // cycle_* set the hue outright (the colour setting is ignored)
+  cycle_all: { clock: "i", fn: (_l, [, s, v], t) => [t, s, v] },
+  cycle_left_right: { clock: "i", fn: (led, [, s, v], t) => [led.x - t, s, v] },
+  cycle_up_down: { clock: "i", fn: (led, [, s, v], t) => [led.y - t, s, v] },
+  rainbow_moving_chevron: { clock: "i", fn: (led, [h, s, v], t) => [h + abs8(led.y - CY) + (led.x - t), s, v] },
+  cycle_out_in: { clock: "dxdy", fn: (led, [, s, v], t) => [(3 * Math.hypot(...dxy(led))) / 2 + t, s, v] },
+  cycle_out_in_dual: {
+    clock: "dxdy",
+    fn: (led, [, s, v], t) => {
+      const [dx, dy] = dxy(led);
+      return [3 * Math.hypot(CX / 2 - abs8(dx), dy) + t, s, v];
+    },
+  },
+  cycle_pinwheel: { clock: "dxdy", fn: (led, [, s, v], t) => [atan2_8(led.y - CY, led.x - CX) + t, s, v] },
+  cycle_spiral: {
+    clock: "dxdy",
+    fn: (led, [, s, v], t) => {
+      const [dx, dy] = dxy(led);
+      return [Math.hypot(dx, dy) - t - atan2_8(dy, dx), s, v];
+    },
+  },
+  // sin/cos beacons add to the colour setting
+  dual_beacon: {
+    clock: "sincos",
+    fn: (led, [h, s, v], t) => {
+      const [dx, dy] = dxy(led);
+      return [h + (dy * (cos8(t) - 128) + dx * (sin8(t) - 128)) / 128, s, v];
+    },
+  },
+  rainbow_beacon: {
+    clock: "sincos",
+    fn: (led, [h, s, v], t) => {
+      const [dx, dy] = dxy(led);
+      return [h + (dy * 2 * (cos8(t) - 128) + dx * 2 * (sin8(t) - 128)) / 128, s, v];
+    },
+  },
+  rainbow_pinwheels: {
+    clock: "sincos",
+    fn: (led, [h, s, v], t) => {
+      const [dx, dy] = dxy(led);
+      return [h + (dy * 3 * (cos8(t) - 128) + (56 - abs8(dx)) * 3 * (sin8(t) - 128)) / 128, s, v];
+    },
+  },
+  flower_blooming: {
+    clock: "bloom",
+    fn: (led, [, s, v], t) => [led.x * 3 - led.y * 3 + (led.y > CY ? t : -t), s, v],
+  },
+  // breathing variants sample sin8(time / 2): one pulse per 256 time units
+  breathing: { clock: "i", fn: (_l, [h, s, v], t) => [h, s, scale8(abs8(sin8(t / 2) - 128) * 2, v)] },
+  hue_breathing: { clock: "i", fn: (_l, [h, s, v], t) => [h + scale8(abs8(sin8(t / 2) - 128) * 2, 12), s, v] },
+  hue_pendulum: { clock: "i", fn: (led, [h, s, v], t) => [h + scale8(abs8(wrap8(sin8(t) + led.x) - 128) * 2, 12), s, v] },
+  hue_wave: { clock: "i", fn: (led, [h, s, v], t) => [h + scale8(abs8(led.x - t), 24), s, v] },
   // LED-matrix-only names
-  wave_left_right: (led, _i, [h, s, v], t) => [h, s, scale8(sin8(led.x - t), v)],
-  wave_up_down: (led, _i, [h, s, v], t) => [h, s, scale8(sin8(led.y * 2 - t), v)],
+  wave_left_right: { clock: "i", fn: (led, [h, s, v], t) => [h, s, scale8(sin8(led.x - t), v)] },
+  wave_up_down: { clock: "i", fn: (led, [h, s, v], t) => [h, s, scale8(sin8(led.y * 2 - t), v)] },
 };
 
 /** LED matrix effects that share math with an RGB matrix effect. */
@@ -128,9 +198,6 @@ const ALIASES: Record<string, string> = {
   band_pinwheel: "band_pinwheel_val",
   band_spiral: "band_spiral_val",
 };
-
-/** Effects whose clock runs at speed/8 in QMK. */
-const SLOW = new Set(["breathing", "hue_breathing", "hue_pendulum", "hue_wave", "riverflow"]);
 
 const REACTIVE = new Set([
   "solid_reactive_simple",
@@ -155,14 +222,19 @@ const OWN_HUE = new Set([
   "cycle_all",
   "cycle_left_right",
   "cycle_up_down",
+  "cycle_out_in",
+  "cycle_out_in_dual",
+  "cycle_pinwheel",
+  "cycle_spiral",
+  "flower_blooming",
   "jellybean_raindrops",
   "pixel_flow",
   "pixel_rain",
   "typing_heatmap",
   "digital_rain",
 ]);
-/** Matrix effects with no animation, so the speed setting does nothing. */
-const STATIC = new Set(["solid_color", "alphas_mods"]);
+/** Matrix effects whose QMK code never reads the speed setting. */
+const NO_SPEED = new Set(["solid_color", "digital_rain", "typing_heatmap"]);
 /** RGB light effects with fixed colours. */
 const STRIP_OWN_HUE = new Set(["christmas", "rgb_test"]);
 
@@ -170,122 +242,200 @@ const STRIP_OWN_HUE = new Set(["christmas", "rgb_test"]);
 export function ignoredSettings(kind: SimKind, effect: string, value: number): { hue: boolean; speed: boolean } {
   if (value === 0) return { hue: false, speed: false };
   const name = ALIASES[effect] ?? effect;
-  if (kind === "rgbMatrix") return { hue: OWN_HUE.has(name), speed: STATIC.has(name) };
-  if (kind === "ledMatrix") return { hue: false, speed: STATIC.has(name) };
+  if (kind === "rgbMatrix") return { hue: OWN_HUE.has(name), speed: NO_SPEED.has(name) };
+  if (kind === "ledMatrix") return { hue: false, speed: NO_SPEED.has(name) };
   if (kind === "rgbLight") return { hue: STRIP_OWN_HUE.has(effect), speed: false };
   return { hue: false, speed: false };
 }
 
+// ---- "One random LED changes every T ms" effects ------------------------------------
+// raindrops, jellybean_raindrops, pixel_rain and starlight* set one random LED
+// per trigger and leave the others as they were. To stay stateless we replay the
+// recent triggers backwards and give each LED the colour of its latest one.
+
+const MAX_REPLAY = 1500;
+
+/** For each LED, the index of the trigger that last set it (-1 = none yet). */
+function lastTriggers(count: number, ms: number, interval: number, salt: number): number[] {
+  const last = new Array<number>(count).fill(-1);
+  let left = count;
+  const now = Math.floor(ms / interval);
+  for (let k = now; k >= 0 && k > now - MAX_REPLAY && left > 0; k--) {
+    const led = Math.floor(rand(k, salt) * count);
+    if (last[led] === -1) {
+      last[led] = k;
+      left--;
+    }
+  }
+  return last;
+}
+
+/** Hsv from QMK's random8() / random8_min_max(127, 255) picks, seeded deterministically. */
+const randomHue = (...seed: number[]) => rand(...seed, 1) * 256;
+const randomSat = (...seed: number[]) => 127 + rand(...seed, 2) * 128;
+
+export interface MatrixExtras {
+  /** LED_FLAG_MODIFIER per LED, for Alphas Mods. */
+  modifiers?: boolean[];
+}
+
 /** Simulates an RGB or LED matrix. Returns one HSV per LED. */
-export function simulateMatrix(leds: Led[], p: SimParams, ms: number, presses: Press[], mono: boolean): Hsv[] {
+export function simulateMatrix(
+  leds: Led[],
+  p: SimParams,
+  ms: number,
+  presses: Press[],
+  mono: boolean,
+  extras: MatrixExtras = {},
+): Hsv[] {
   const base: Hsv = mono ? [0, 0, p.val] : [p.hue, p.sat, p.val];
   const off = (): Hsv => [0, 0, 0];
   if (p.value === 0 || p.effect === "none") return leds.map(off);
 
   const name = ALIASES[p.effect] ?? p.effect;
-  const time = effectTime(ms, p.speed, SLOW.has(name) ? 8 : 4);
   const simple = SIMPLE[name];
 
   if (simple) {
+    const time = qmkTime(simple.clock, ms, p.speed);
     // LED matrix "cycle" effects drive brightness instead of hue.
     if (mono && name.startsWith("cycle_")) {
-      return leds.map((led, i) => [0, 0, scale8(wrap8(simple(led, i, [0, 255, 255], time, p.speed)[0]), p.val)]);
+      return leds.map((led) => [0, 0, scale8(wrap8(simple.fn(led, [0, 255, 255], time, p.speed)[0]), p.val)]);
     }
-    return leds.map((led, i) => simple(led, i, base, time, p.speed));
+    return leds.map((led) => simple.fn(led, base, time, p.speed));
   }
 
+  const n = leds.length;
   switch (name) {
-    case "breathing":
-      return leds.map(() => [base[0], base[1], scale8(abs8(sin8(time) - 128) * 2, base[2])]);
+    case "alphas_mods": {
+      // Modifier LEDs get the colour setting's hue + speed; the rest the plain colour.
+      const mods = extras.modifiers ?? [];
+      return leds.map((_l, i) => (mods[i] ? [base[0] + p.speed, base[1], base[2]] : base));
+    }
 
     case "riverflow":
+      // Own clock: speed / 8 with a 315 ms phase offset per LED.
       return leds.map((_l, i) => {
-        const t = effectTime(ms + i * 315, p.speed, 8);
+        const t = wrap8(((ms + i * 315) * Math.floor(p.speed / 8)) / 256);
         return [base[0], base[1], scale8(abs8(sin8(t) - 128) * 2, base[2])];
       });
 
-    case "raindrops":
-    case "jellybean_raindrops":
+    case "raindrops": {
+      // Trigger: scale16by8(timer, qadd8(speed, 16)) % 10 == 0; hue steps of -32 × 0..2.
+      const last = lastTriggers(n, ms, (10 * 256) / (p.speed + 16), 101);
+      return last.map((k, i) => [base[0] - 32 * Math.floor(rand(k < 0 ? -1 - i : k, 102) * 3), base[1], base[2]]);
+    }
+
+    case "jellybean_raindrops": {
+      const last = lastTriggers(n, ms, (5 * 256) / (p.speed + 16), 111);
+      return last.map((k, i) => {
+        const seed = k < 0 ? -1 - i : k;
+        return [randomHue(seed, 112), randomSat(seed, 112), base[2]];
+      });
+    }
+
     case "pixel_rain": {
-      const rate = 0.4 + (p.speed / 255) * 2.5; // colour changes per second per LED
-      return leds.map((_l, i) => {
-        const step = Math.floor((ms / 1000) * rate + rand(i, 1) * 7);
-        const r = rand(i, step);
-        if (name === "raindrops") return [base[0] + Math.floor(r * 4) * 24 - 36, base[1], base[2]];
-        if (name === "pixel_rain") return r < 0.5 ? [r * 512, base[1], base[2]] : off();
-        return [r * 256, 127 + rand(i, step, 2) * 128, scale8(127 + rand(i, step, 3) * 128, base[2])];
-      });
-    }
-
-    case "pixel_flow": {
-      const order = leds.map((_, i) => i).sort((a, b) => leds[a].x - leds[b].x || leds[a].y - leds[b].y);
-      const rank = new Array<number>(leds.length);
-      order.forEach((ledIdx, r) => (rank[ledIdx] = r));
-      const step = Math.floor((ms / 1000) * (1 + (p.speed / 255) * 12));
-      return leds.map((_l, i) => {
-        const cell = step - rank[i];
-        return rand(cell, 4) < 0.35 ? [rand(cell, 5) * 256, base[1], base[2]] : off();
-      });
-    }
-
-    case "pixel_fractal": {
-      const step = Math.floor((ms / 1000) * (1 + (p.speed / 255) * 6));
-      return leds.map((led) => {
-        const row = Math.round(led.y / 13);
-        const col = Math.round(abs8(led.x - CX) / 15);
-        return rand(row, step - col, 6) < 0.5 ? base : off();
-      });
+      // A random pixel every 2048 - 7 × speed ms: half black, half a random colour.
+      const last = lastTriggers(n, ms, Math.max(16, 2048 - 7 * p.speed), 121);
+      return last.map((k) => (k < 0 || rand(k, 122) < 0.5 ? off() : [randomHue(k, 123), randomSat(k, 123), base[2]]));
     }
 
     case "starlight":
     case "starlight_dual_hue":
     case "starlight_dual_sat": {
-      return leds.map((_l, i) => {
-        const period = (1.5 + rand(i, 8) * 2.5) / (0.3 + p.speed / 255);
-        const phase = ms / 1000 / period + rand(i, 9);
-        const cycle = Math.floor(phase);
-        const lit = rand(i, cycle, 10) < 0.45;
-        const v = lit ? scale8(Math.sin((phase - cycle) * Math.PI) * 255, base[2]) : 0;
-        const alt = rand(i, cycle, 11) < 0.5;
-        if (name === "starlight_dual_hue") return [base[0] + (alt ? 30 : -30), base[1], v];
-        if (name === "starlight_dual_sat") return [base[0], alt ? base[1] : base[1] / 3, v];
+      // Trigger: scale16by8(timer, qadd8(speed, 5)) % 5 == 0. The LED gets the
+      // breathing brightness of that moment (clock speed / 8) and keeps it.
+      const interval = (5 * 256) / (p.speed + 5);
+      const last = lastTriggers(n, ms, interval, 131);
+      return last.map((k) => {
+        const t = wrap8((Math.max(0, k) * interval * Math.floor(p.speed / 8)) / 256);
+        const v = scale8(abs8(sin8(t) - 128) * 2, base[2]);
+        const extra = Math.floor(rand(k, 132) * 31); // random8_max(31)
+        if (name === "starlight_dual_hue") return [base[0] + extra, base[1], v];
+        if (name === "starlight_dual_sat") return [base[0], wrap8(base[1] + extra), v];
         return [base[0], base[1], v];
       });
     }
 
-    case "digital_rain": {
-      const cols = new Map<number, number>();
-      const rate = 3 + (p.speed / 255) * 12; // rows per second
-      return leds.map((led) => {
-        const col = Math.round(led.x / 15);
-        if (!cols.has(col)) cols.set(col, rand(col, 12) * 20);
-        const head = ((ms / 1000) * rate * (0.6 + rand(col, 13) * 0.8) + cols.get(col)!) % 14;
-        const row = led.y / 13;
-        const behind = head - row;
-        if (behind < 0 || behind > 4) return off();
-        return behind < 0.6 ? [85, 120, base[2]] : [85, 255, scale8(255 - behind * 60, base[2])];
+    case "pixel_flow": {
+      // Every 3000 / ((speed + 16) / 16) ms a new pixel enters at LED 0 and the rest shift along.
+      const step = Math.floor(ms / (3000 / Math.floor((p.speed + 16) / 16)));
+      return leds.map((_l, i) => {
+        const cell = step - i;
+        if (cell < 0 || rand(cell, 141) < 0.5) return off();
+        return [randomHue(cell, 142), 127 + rand(cell, 143) * 127, base[2]];
       });
     }
 
-    case "typing_heatmap":
+    case "pixel_fractal": {
+      // Same interval; each row's middle gets a new pixel (on 1 in 4) and the rows spread outwards.
+      const step = Math.floor(ms / (3000 / Math.floor((p.speed + 16) / 16)));
       return leds.map((led) => {
-        let heat = 0;
-        for (const pr of presses) {
-          const src = leds[pr.led];
-          if (!src) continue;
-          const d = Math.hypot(led.x - src.x, led.y - src.y);
-          const fade = Math.max(0, 1 - (ms - pr.at) / 4000);
-          heat += (d < 1 ? 64 : d < 40 ? 16 : 0) * fade;
-        }
-        heat = clamp8(heat * 2);
-        return [170 - Math.min(heat, 85), base[1], scale8(Math.min(heat, 85) * 3, base[2])];
+        const row = Math.round(led.y / 16);
+        const col = Math.round(abs8(led.x - CX) / 16);
+        return rand(row, step - col, 151) < 0.25 ? base : off();
       });
+    }
+
+    case "digital_rain":
+      return digitalRain(leds, base[2], ms);
+
+    case "typing_heatmap":
+      return typingHeatmap(leds, base, ms, presses);
   }
 
   if (REACTIVE.has(name)) return simulateReactive(leds, name, base, p.speed, ms, presses);
 
   // Unknown effect: show the base colour so the preview still reflects hue/brightness.
   return leds.map(() => base);
+}
+
+/**
+ * digital_rain ignores speed: drops move one row every 29 frames, new drops start
+ * at the top with chance 1/24 per column, and the trail fades by one step every
+ * 255 / brightness frames.
+ */
+function digitalRain(leds: Led[], max: number, ms: number): Hsv[] {
+  const stepMs = 29 * FRAME_MS;
+  const now = Math.floor(ms / stepMs);
+  const fadeMsPerUnit = Math.max(1, Math.floor(255 / Math.max(1, max))) * FRAME_MS;
+  const fadeSteps = Math.ceil((max * fadeMsPerUnit) / stepMs) + 1;
+  const pureGreen = (max * 3) / 4;
+  return leds.map((led) => {
+    const row = Math.round(led.y / 16);
+    const col = Math.round(led.x / 15);
+    for (let back = 0; back <= fadeSteps; back++) {
+      const spawn = now - row - back;
+      if (spawn < 0) break;
+      if (rand(col, spawn, 161) >= 1 / 24) continue;
+      // The head reached this row at step spawn + row.
+      const v =
+        back === 0 ? max : Math.max(0, max - 1 - (ms - (spawn + row + 1) * stepMs) / fadeMsPerUnit);
+      // Above 3/4 brightness QMK adds white to the green.
+      const s = v > pureGreen ? clamp8(255 - ((v - pureGreen) / (max - pureGreen || 1)) * 200) : 255;
+      return [85, s, v] as Hsv;
+    }
+    return [0, 0, 0] as Hsv;
+  });
+}
+
+/** typing_heatmap: +32 on the pressed key, (40 - distance) on keys nearby, cooling by 1 every 25 ms. */
+function typingHeatmap(leds: Led[], [, s, v]: Hsv, ms: number, presses: Press[]): Hsv[] {
+  const sorted = [...presses].sort((a, b) => a.at - b.at);
+  return leds.map((led) => {
+    let heat = 0;
+    let t = sorted.length ? sorted[0].at : ms;
+    for (const pr of sorted) {
+      const src = leds[pr.led];
+      if (!src || pr.at > ms) continue;
+      heat = Math.max(0, heat - (pr.at - t) / 25);
+      t = pr.at;
+      const dist = Math.hypot(led.x - src.x, led.y - src.y);
+      const amount = dist < 0.5 ? 32 : Math.min(32, Math.max(0, 40 - dist));
+      heat = clamp8(heat + amount);
+    }
+    heat = Math.max(0, heat - (ms - t) / 25);
+    return [170 - Math.max(0, heat - 85), s, scale8(Math.min(heat, 85) * 3, v)];
+  });
 }
 
 function simulateReactive(leds: Led[], name: string, base: Hsv, speed: number, ms: number, presses: Press[]): Hsv[] {
@@ -295,9 +445,9 @@ function simulateReactive(leds: Led[], name: string, base: Hsv, speed: number, m
   if (name === "solid_reactive_simple" || name === "solid_reactive") {
     return leds.map((_l, i) => {
       const last = [...presses].reverse().find((pr) => pr.led === i);
-      const tick = last ? Math.min(255, reactiveTick(ms - last.at, speed)) : 255;
-      if (name === "solid_reactive_simple") return [base[0], base[1], scale8(255 - tick, base[2])];
-      return [base[0] + Math.max(0, 130 - tick), base[1], base[2]];
+      const offset = last ? Math.min(255, reactiveTick(ms - last.at, speed)) : 255;
+      if (name === "solid_reactive_simple") return [base[0], base[1], scale8(255 - offset, base[2])];
+      return [base[0] + scale8(255 - offset, 64), base[1], base[2]];
     });
   }
 
@@ -311,25 +461,25 @@ function simulateReactive(leds: Led[], name: string, base: Hsv, speed: number, m
       const dy = led.y - src.y;
       const dist = Math.hypot(dx, dy);
       const tick = reactiveTick(ms - pr.at, speed);
+      // In QMK `effect` is unsigned: a negative value wraps to "> 255" and so counts as 255.
+      const clampEffect = (e: number) => (e < 0 || e > 255 ? 255 : e);
       if (name.includes("wide")) {
-        v += 255 - Math.min(255, tick + dist * 5);
+        v += 255 - clampEffect(tick + dist * 5);
       } else if (name.includes("cross")) {
-        const onLine = abs8(dx) < 8 || abs8(dy) < 8;
-        if (onLine) v += 255 - Math.min(255, tick + dist);
+        const ax = Math.min(255, abs8(dx) * 16);
+        const ay = Math.min(255, abs8(dy) * 16);
+        v += 255 - clampEffect(tick + dist + Math.min(ax, ay));
       } else if (name.includes("nexus")) {
-        const onLine = abs8(dx) < 8 || abs8(dy) < 8;
-        const effect = tick - dist;
-        if (onLine && effect >= 0 && effect < 255) {
-          v += 255 - effect;
-          h += dy / 4;
-        }
+        let effect = clampEffect(tick - dist);
+        if (dist > 72) effect = 255;
+        if (abs8(dx) > 8 && abs8(dy) > 8) effect = 255;
+        if (effect < 255) h = base[0] + dy / 4;
+        v += 255 - effect;
       } else {
         // splash family: an expanding ring
-        const effect = tick - dist;
-        if (effect >= 0 && effect < 255) {
-          v += 255 - effect;
-          if (!name.startsWith("solid_")) h += effect;
-        }
+        const effect = clampEffect(tick - dist);
+        if (!name.startsWith("solid_")) h += effect;
+        v += 255 - effect;
       }
     }
     return [h, base[1], scale8(clamp8(v), base[2])];

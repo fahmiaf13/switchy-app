@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { hsvToRgb, ignoredSettings, isReactive, normaliseEffect, simulateMatrix, simulateStrip } from "@/lib/lighting/simulation";
+import {
+  hsvToRgb,
+  ignoredSettings,
+  isReactive,
+  normaliseEffect,
+  qmkTime,
+  simulateMatrix,
+  simulateStrip,
+} from "@/lib/lighting/simulation";
 import { BUILTIN_EFFECTS, effectsFromMenus, titleCase } from "@/lib/lighting/effects";
 
 const LEDS = Array.from({ length: 60 }, (_, i) => ({ x: (i % 15) * 16, y: Math.floor(i / 15) * 16 }));
@@ -66,5 +74,65 @@ describe("simulation", () => {
     expect(isReactive("cycle_all")).toBe(false);
     expect(ignoredSettings("rgbMatrix", "cycle_all", 12)).toEqual({ hue: true, speed: false });
     expect(ignoredSettings("rgbMatrix", "solid_color", 1)).toEqual({ hue: false, speed: true });
+    expect(ignoredSettings("rgbMatrix", "digital_rain", 30)).toEqual({ hue: true, speed: true });
+    expect(ignoredSettings("rgbMatrix", "cycle_pinwheel", 18)).toEqual({ hue: true, speed: false });
+  });
+});
+
+// Timing taken from QMK's quantum/rgb_matrix/animations (master): time = timer * k / 256.
+describe("QMK timing", () => {
+  const sim = (effect: string, ms: number, speed: number) =>
+    simulateMatrix(LEDS, { ...params(effect), speed }, ms, [], false).map((c) => c.map(Math.round).join(","));
+
+  it("uses each runner's speed factor", () => {
+    // effect_runner_i: k = speed / 4 + 1
+    expect(qmkTime("i", 1000, 128)).toBeCloseTo(((1000 * 33) / 256) % 256);
+    // effect_runner_dx_dy(_dist): k = speed / 2, about twice as fast as runner_i
+    expect(qmkTime("dxdy", 1000, 128)).toBeCloseTo(((1000 * 64) / 256) % 256);
+    // effect_runner_sin_cos_i: k = speed / 4
+    expect(qmkTime("sincos", 1000, 128)).toBeCloseTo(((1000 * 32) / 256) % 256);
+    // flower_blooming: k = speed / 10 + 1
+    expect(qmkTime("bloom", 1000, 128)).toBeCloseTo(((1000 * 13) / 256) % 256);
+  });
+
+  it("freezes speed/2 and speed/4 clocks at speed 0, like the firmware", () => {
+    expect(qmkTime("dxdy", 5000, 0)).toBe(0);
+    expect(qmkTime("sincos", 5000, 0)).toBe(0);
+    expect(qmkTime("i", 5000, 0)).toBeGreaterThan(0);
+  });
+
+  it("repeats Cycle Pinwheel every 65536 / (speed / 2) ms and Cycle All every 65536 / (speed / 4 + 1) ms", () => {
+    expect(sim("cycle_pinwheel", 300 + 65536 / 64, 128)).toEqual(sim("cycle_pinwheel", 300, 128));
+    expect(sim("cycle_all", 300 + 65536 / 33, 128)).toEqual(sim("cycle_all", 300, 128));
+    expect(sim("cycle_all", 300 + 65536 / 64, 128)).not.toEqual(sim("cycle_all", 300, 128));
+  });
+
+  it("breathes once per 256 time units", () => {
+    const v = (ms: number) => simulateMatrix(LEDS, params("breathing"), ms, [], false)[0][2];
+    expect(v(0)).toBeCloseTo(0);
+    expect(v(65536 / 33)).toBeCloseTo(0, 0);
+    expect(v(65536 / 33 / 2)).toBeGreaterThan(250);
+  });
+
+  it("ignores speed in Digital Rain", () => {
+    expect(sim("digital_rain", 4321, 0)).toEqual(sim("digital_rain", 4321, 255));
+  });
+
+  it("changes more raindrops per second at a higher speed, and holds them in between", () => {
+    const changed = (speed: number) => {
+      const a = sim("raindrops", 2000, speed);
+      const b = sim("raindrops", 3000, speed);
+      return a.filter((c, i) => c !== b[i]).length;
+    };
+    expect(changed(255)).toBeGreaterThan(changed(0));
+    const a = sim("starlight", 5000, 128);
+    const b = sim("starlight", 5001, 128);
+    expect(a.filter((c, i) => c !== b[i]).length).toBeLessThanOrEqual(1);
+  });
+
+  it("colours modifier keys differently in Alphas Mods", () => {
+    const out = simulateMatrix(LEDS.slice(0, 2), params("alphas_mods"), 0, [], false, { modifiers: [true, false] });
+    expect(out[0][0]).toBe(10 + 128);
+    expect(out[1][0]).toBe(10);
   });
 });

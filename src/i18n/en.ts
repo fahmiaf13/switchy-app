@@ -159,7 +159,7 @@ export const en = {
   "preview.reactive": "Type on your keyboard or click a key here to trigger the effect.",
   "preview.generic": "Showing a generic 60% layout; load the keyboard definition to see your keyboard.",
   "preview.ignoresHue": "This effect picks its own colors, so Color (hue) has no effect.",
-  "preview.ignoresSpeed": "This effect isn't animated, so Effect speed has no effect.",
+  "preview.ignoresSpeed": "This effect doesn't use Effect speed, so changing it does nothing.",
 };
 
 /** Every text key in the app. */
