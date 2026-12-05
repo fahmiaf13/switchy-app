@@ -11,7 +11,8 @@
     "tauri": "tauri",
     "test": "vitest run",
     "dev:desktop": "tauri dev",
-    "build:desktop": "tauri build"
+    "build:desktop": "tauri build",
+    "version": "node scripts/sync-version.mjs && git add src-tauri/Cargo.toml src-tauri/Cargo.lock"
   },
   "dependencies": {
     "@fontsource-variable/nunito": "^5.3.0",

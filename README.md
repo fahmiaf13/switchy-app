@@ -191,6 +191,7 @@ src-tauri/                      Rust backend
   src/lib.rs                    wires the modules and commands together
   tauri.conf.json               windows, CSP and bundle settings
 tests/                          unit tests (Vitest), one file per module
+scripts/sync-version.mjs        copies the version into Cargo.toml (pnpm version)
 website/                        landing page (Nuxt), deployed on Vercel
 .github/workflows/release.yml   Windows + macOS release builds
 ```
@@ -212,14 +213,19 @@ pnpm generate       # static build in website/.output/public
 
 ### Releasing a new version
 
-1. Bump `version` in `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`.
-2. Commit, then push a matching tag:
+Switchy follows [Semantic Versioning](https://semver.org): **patch** for bug fixes (`0.1.0` → `0.1.1`), **minor** for new features (`0.1.1` → `0.2.0`), **major** for breaking changes or the first stable release (`1.0.0`).
+
+`package.json` is the single source of the version: `tauri.conf.json` reads it from there, and `scripts/sync-version.mjs` copies it into `Cargo.toml` and `Cargo.lock`.
+
+1. Commit everything first (the working tree must be clean).
+2. Bump the version, then push the commit and its tag:
    ```sh
-   git tag v0.1.0
-   git push origin v0.1.0
+   pnpm version patch          # or: minor / major
+   git push --follow-tags
    ```
-3. The **Release** workflow runs the tests, builds Windows and macOS installers and attaches them to a **draft** release.
-4. Review the draft on GitHub and click **Publish release**. Only published releases appear on the Releases page and on the website's download button.
+   This updates `package.json`, `Cargo.toml` and `Cargo.lock`, commits them as `chore: release vX.Y.Z` and tags the commit `vX.Y.Z`.
+3. The tag starts the **Release** workflow: it runs the tests, builds the Windows and macOS installers and attaches them to a **draft** release.
+4. Review the draft on GitHub, add release notes and click **Publish release**. Only published releases appear on the Releases page and on the website's download button.
 
 ## Technical notes
 
