@@ -1,4 +1,6 @@
+mod definitions;
 mod hid;
+mod settings;
 
 use std::time::Duration;
 use tauri::{AppHandle, LogicalSize, Manager, WebviewWindow};
@@ -77,7 +79,12 @@ pub fn run() {
             hid::list_devices,
             hid::connect,
             hid::disconnect,
-            hid::hid_send
+            hid::hid_send,
+            definitions::definition_load,
+            definitions::definition_save,
+            definitions::definition_forget,
+            settings::setting_get,
+            settings::setting_set
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

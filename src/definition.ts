@@ -1,9 +1,10 @@
 /** Keyboard definition: the JSON file describing a keyboard's matrix, layout and menus. */
+import { invoke } from "@tauri-apps/api/core";
 import { t } from "./i18n";
 
 export type LayoutLabel = string | string[];
 
-export interface ViaDefinition {
+export interface KeyboardDefinition {
   name: string;
   vendorId: number;
   productId: number;
@@ -17,7 +18,7 @@ export interface ViaDefinition {
 
 const toId = (v: unknown) => (typeof v === "string" ? parseInt(v, 16) : typeof v === "number" ? v : NaN);
 
-export function parseDefinition(raw: unknown): ViaDefinition {
+export function parseDefinition(raw: unknown): KeyboardDefinition {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const d = raw as any;
   if (!d || typeof d !== "object") throw new Error(t("def.notDefinition"));
@@ -41,28 +42,54 @@ export function parseDefinition(raw: unknown): ViaDefinition {
   };
 }
 
-const storageKey = (vid: number, pid: number) => `switchy:definition:${vid}:${pid}`;
-/** Key used before the app was named Switchy; migrated on first read. */
-const legacyStorageKey = (vid: number, pid: number) => `myvia:definition:${vid}:${pid}`;
+// ---- Saved definitions -------------------------------------------------------------
+// Stored as files in the app data folder (see src-tauri/src/definitions.rs), so
+// `tauri dev` and the built app share them. Older versions kept them in the
+// webview's localStorage, which is separate per origin; those are moved over
+// the first time they are read.
 
-export function storeDefinition(raw: unknown, def: ViaDefinition) {
-  localStorage.setItem(storageKey(def.vendorId, def.productId), JSON.stringify(raw));
+/** localStorage keys used by older versions (newest first). */
+const legacyKeys = (vid: number, pid: number) => [`switchy:definition:${vid}:${pid}`, `myvia:definition:${vid}:${pid}`];
+
+function readLegacy(vid: number, pid: number): string | null {
+  try {
+    for (const key of legacyKeys(vid, pid)) {
+      const json = localStorage.getItem(key);
+      if (json !== null) return json;
+    }
+  } catch {
+    // storage unavailable
+  }
+  return null;
 }
 
-/** Reads the saved definition JSON, moving it from the legacy key if needed. */
-function readStored(vid: number, pid: number): string | null {
-  const json = localStorage.getItem(storageKey(vid, pid));
-  if (json !== null) return json;
-  const legacy = localStorage.getItem(legacyStorageKey(vid, pid));
-  if (legacy === null) return null;
-  localStorage.setItem(storageKey(vid, pid), legacy);
-  localStorage.removeItem(legacyStorageKey(vid, pid));
-  return legacy;
+function clearLegacy(vid: number, pid: number) {
+  try {
+    for (const key of legacyKeys(vid, pid)) localStorage.removeItem(key);
+  } catch {
+    // storage unavailable
+  }
 }
 
-export function loadStoredDefinition(vid: number, pid: number): ViaDefinition | null {
-  const json = readStored(vid, pid);
-  if (!json) return null;
+const saveFile = (vid: number, pid: number, json: string) =>
+  invoke<void>("definition_save", { vendorId: vid, productId: pid, json });
+
+export async function storeDefinition(raw: unknown, def: KeyboardDefinition): Promise<void> {
+  await saveFile(def.vendorId, def.productId, JSON.stringify(raw));
+  clearLegacy(def.vendorId, def.productId);
+}
+
+/** Loads the saved definition for a keyboard, migrating an old localStorage copy if needed. */
+export async function loadStoredDefinition(vid: number, pid: number): Promise<KeyboardDefinition | null> {
+  let json = await invoke<string | null>("definition_load", { vendorId: vid, productId: pid }).catch(() => null);
+  if (json === null) {
+    json = readLegacy(vid, pid);
+    if (json === null) return null;
+    // Move it to the shared file; keep the old copy if that fails.
+    await saveFile(vid, pid, json)
+      .then(() => clearLegacy(vid, pid))
+      .catch(() => undefined);
+  }
   try {
     return parseDefinition(JSON.parse(json));
   } catch {
@@ -70,9 +97,9 @@ export function loadStoredDefinition(vid: number, pid: number): ViaDefinition | 
   }
 }
 
-export function forgetDefinition(vid: number, pid: number) {
-  localStorage.removeItem(storageKey(vid, pid));
-  localStorage.removeItem(legacyStorageKey(vid, pid));
+export async function forgetDefinition(vid: number, pid: number): Promise<void> {
+  await invoke<void>("definition_forget", { vendorId: vid, productId: pid });
+  clearLegacy(vid, pid);
 }
 
 // ---- Layout options ----------------------------------------------------------

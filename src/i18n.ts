@@ -6,6 +6,7 @@
  * written as {name}.
  */
 import { useSyncExternalStore } from "react";
+import { invoke } from "@tauri-apps/api/core";
 
 export type Lang = "en" | "id";
 export const LANGS: { id: Lang; label: string }[] = [
@@ -334,12 +335,26 @@ const id: Record<Key, string> = {
 };
 
 const DICTS: Record<Lang, Record<Key, string>> = { en, id };
+
+// The language is saved in the app's settings file (shared by `tauri dev` and
+// the built app, see src-tauri/src/settings.rs). localStorage keeps a copy so
+// the very first render already uses the right language.
 export const LANG_STORAGE_KEY = "switchy:lang";
+const LANG_SETTING = "lang";
+const isLang = (v: unknown): v is Lang => v === "en" || v === "id";
+
+function cacheLang(lang: Lang) {
+  try {
+    localStorage.setItem(LANG_STORAGE_KEY, lang);
+  } catch {
+    // storage unavailable
+  }
+}
 
 function initialLang(): Lang {
   try {
     const stored = localStorage.getItem(LANG_STORAGE_KEY);
-    if (stored === "en" || stored === "id") return stored;
+    if (isLang(stored)) return stored;
   } catch {
     // storage unavailable
   }
@@ -352,16 +367,38 @@ if (typeof document !== "undefined") document.documentElement.lang = current;
 
 export const getLang = () => current;
 
-export function setLang(lang: Lang) {
+function apply(lang: Lang) {
   if (lang === current) return;
   current = lang;
-  try {
-    localStorage.setItem(LANG_STORAGE_KEY, lang);
-  } catch {
-    // storage unavailable
-  }
   document.documentElement.lang = lang;
   listeners.forEach((fn) => fn());
+}
+
+export function setLang(lang: Lang) {
+  apply(lang);
+  cacheLang(lang);
+  invoke("setting_set", { key: LANG_SETTING, value: lang }).catch(() => {
+    // Not running inside Tauri: the localStorage copy is enough.
+  });
+}
+
+/**
+ * Reads the saved language from the settings file at startup. If there is
+ * none yet, the current (possibly localStorage) choice is saved there.
+ */
+export async function loadLangSetting() {
+  let saved: unknown;
+  try {
+    saved = await invoke<string | null>("setting_get", { key: LANG_SETTING });
+  } catch {
+    return; // not running inside Tauri
+  }
+  if (isLang(saved)) {
+    apply(saved);
+    cacheLang(saved);
+  } else {
+    await invoke("setting_set", { key: LANG_SETTING, value: current }).catch(() => undefined);
+  }
 }
 
 function subscribe(fn: () => void) {

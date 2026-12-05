@@ -1,4 +1,16 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+// Fake app-data folder behind the Rust definition_* commands.
+const files = new Map<string, string>();
+vi.mock("@tauri-apps/api/core", () => ({
+  invoke: vi.fn(async (cmd: string, args: { vendorId: number; productId: number; json?: string }) => {
+    const key = `${args.vendorId}-${args.productId}`;
+    if (cmd === "definition_load") return files.get(key) ?? null;
+    if (cmd === "definition_save") return void files.set(key, args.json!);
+    if (cmd === "definition_forget") return void files.delete(key);
+    throw new Error(`unexpected command ${cmd}`);
+  }),
+}));
 import {
   choiceNames,
   forgetDefinition,
@@ -75,28 +87,41 @@ describe("layout options", () => {
 });
 
 describe("stored definitions", () => {
-  let data: Map<string, string>;
+  let local: Map<string, string>;
   beforeEach(() => {
-    data = installLocalStorage();
+    files.clear();
+    local = installLocalStorage();
   });
 
-  it("stores and loads by vendor/product id", () => {
-    storeDefinition(RAW, parseDefinition(RAW));
-    expect(loadStoredDefinition(0x36b0, 0x31c1)?.name).toBe("ESSENTIAL65W");
-    expect(loadStoredDefinition(1, 2)).toBeNull();
+  it("stores and loads by vendor/product id", async () => {
+    await storeDefinition(RAW, parseDefinition(RAW));
+    expect(files.has(`${0x36b0}-${0x31c1}`)).toBe(true);
+    expect((await loadStoredDefinition(0x36b0, 0x31c1))?.name).toBe("ESSENTIAL65W");
+    expect(await loadStoredDefinition(1, 2)).toBeNull();
   });
 
-  it("migrates definitions saved under the old myvia: key", () => {
-    data.set("myvia:definition:14000:12737", JSON.stringify(RAW));
-    expect(loadStoredDefinition(0x36b0, 0x31c1)?.name).toBe("ESSENTIAL65W");
-    expect(data.has("switchy:definition:14000:12737")).toBe(true);
-    expect(data.has("myvia:definition:14000:12737")).toBe(false);
+  it.each(["switchy:definition:14000:12737", "myvia:definition:14000:12737"])(
+    "moves a definition saved in localStorage (%s) to the shared file",
+    async (key) => {
+      local.set(key, JSON.stringify(RAW));
+      expect((await loadStoredDefinition(0x36b0, 0x31c1))?.name).toBe("ESSENTIAL65W");
+      expect(files.has(`${0x36b0}-${0x31c1}`)).toBe(true);
+      expect(local.size).toBe(0);
+    },
+  );
+
+  it("prefers the shared file over an old localStorage copy", async () => {
+    files.set(`${0x36b0}-${0x31c1}`, JSON.stringify(RAW));
+    local.set("myvia:definition:14000:12737", JSON.stringify({ ...RAW, name: "old" }));
+    expect((await loadStoredDefinition(0x36b0, 0x31c1))?.name).toBe("ESSENTIAL65W");
   });
 
-  it("forgets both the new and the old key", () => {
-    data.set("myvia:definition:14000:12737", "{}");
-    data.set("switchy:definition:14000:12737", "{}");
-    forgetDefinition(0x36b0, 0x31c1);
-    expect(data.size).toBe(0);
+  it("forgets the file and any old copies", async () => {
+    files.set(`${0x36b0}-${0x31c1}`, "{}");
+    local.set("myvia:definition:14000:12737", "{}");
+    local.set("switchy:definition:14000:12737", "{}");
+    await forgetDefinition(0x36b0, 0x31c1);
+    expect(files.size).toBe(0);
+    expect(local.size).toBe(0);
   });
 });

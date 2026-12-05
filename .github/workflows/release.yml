@@ -1,0 +1,102 @@
+# Builds Switchy for Windows and macOS and attaches the installers to a
+# draft GitHub release.
+#
+# Run it by pushing a version tag that matches "version" in
+# src-tauri/tauri.conf.json, e.g.:
+#   git tag v0.1.0 && git push origin v0.1.0
+# or start it by hand from the Actions tab ("Run workflow").
+
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+# Don't run two releases for the same ref at once.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: Typecheck and unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec tsc --noEmit -p .
+      - run: pnpm test
+
+  build:
+    name: Build (${{ matrix.name }})
+    needs: test
+    permissions:
+      contents: write # create the draft release and upload installers
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            platform: windows-latest
+            args: ""
+            rust-targets: ""
+          - name: macOS (universal)
+            platform: macos-latest
+            # One .dmg that runs on both Apple Silicon and Intel Macs.
+            args: --target universal-apple-darwin
+            rust-targets: aarch64-apple-darwin,x86_64-apple-darwin
+    runs-on: ${{ matrix.platform }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust-targets }}
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      - run: pnpm install --frozen-lockfile
+
+      # Runs `pnpm tauri build` (which builds the frontend first) and uploads
+      # the bundles: .exe (NSIS) and .msi on Windows, .dmg and .app on macOS.
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: v__VERSION__ # __VERSION__ = version in tauri.conf.json
+          releaseName: Switchy v__VERSION__
+          releaseBody: |
+            Download the installer for your system below.
+
+            - **Windows**: `Switchy_*_x64-setup.exe` (or the `.msi`)
+            - **macOS** (Apple Silicon and Intel): `Switchy_*_universal.dmg`
+
+            These builds are not code-signed yet: Windows may show a SmartScreen
+            warning (More info → Run anyway), and on macOS right-click the app
+            and choose Open the first time.
+          releaseDraft: true
+          prerelease: false
+          args: ${{ matrix.args }}

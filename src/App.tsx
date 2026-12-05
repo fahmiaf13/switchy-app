@@ -3,7 +3,7 @@ import * as keyboard from "./protocol";
 import { keycodeName, pickerGroups } from "./keycodes";
 import { arrangeKeys, parseKle } from "./kle";
 import {
-  ViaDefinition,
+  KeyboardDefinition,
   choiceNames,
   forgetDefinition,
   loadStoredDefinition,
@@ -65,7 +65,7 @@ function App() {
   const [devices, setDevices] = useState<keyboard.DeviceInfo[]>([]);
   const [connected, setConnected] = useState<keyboard.DeviceInfo | null>(null);
   const [info, setInfo] = useState<KeyboardInfo | null>(null);
-  const [definition, setDefinition] = useState<ViaDefinition | null>(null);
+  const [definition, setDefinition] = useState<KeyboardDefinition | null>(null);
   const [rows, setRows] = useState(5);
   const [cols, setCols] = useState(15);
   const [keymap, setKeymap] = useState<number[][][] | null>(null);
@@ -171,7 +171,7 @@ function App() {
     return () => unlisten?.();
   }, []);
 
-  async function loadKeymap(def: ViaDefinition | null, layerCount: number, r: number, c: number) {
+  async function loadKeymap(def: KeyboardDefinition | null, layerCount: number, r: number, c: number) {
     setKeymap(await keyboard.readKeymap(layerCount, r, c));
     setLayer(0);
     setSelected(null);
@@ -196,7 +196,7 @@ function App() {
       } catch {
         // keyboard without dynamic macros
       }
-      const def = loadStoredDefinition(d.vendorId, d.productId);
+      const def = await loadStoredDefinition(d.vendorId, d.productId);
       setConnected(d);
       setInfo({ protocol, layerCount, macroCount });
       setDefinition(def);
@@ -241,7 +241,7 @@ function App() {
           }),
         );
       }
-      storeDefinition(raw, def);
+      await storeDefinition(raw, def);
       setDefinition(def);
       setRows(def.matrix.rows);
       setCols(def.matrix.cols);
@@ -249,13 +249,14 @@ function App() {
       setStatus(() => t("status.definitionLoaded", { name: def.name }));
     });
 
-  const handleForgetDefinition = () => {
-    if (!connected) return;
-    forgetDefinition(connected.vendorId, connected.productId);
-    setDefinition(null);
-    setChoices([]);
-    setStatus(() => t("status.definitionForgotten"));
-  };
+  const handleForgetDefinition = () =>
+    run(() => t("status.saving"), async () => {
+      if (!connected) return;
+      await forgetDefinition(connected.vendorId, connected.productId);
+      setDefinition(null);
+      setChoices([]);
+      setStatus(() => t("status.definitionForgotten"));
+    });
 
   const matrixValid = validDim(rows) && validDim(cols);
 
