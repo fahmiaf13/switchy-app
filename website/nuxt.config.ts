@@ -1,8 +1,7 @@
 import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 
-// Static site for GitHub Pages. NUXT_APP_BASE_URL is set by the deploy workflow
-// ("/switchy-app/"); locally the site runs at "/".
+// Static site (`pnpm generate`), deployed on Vercel (see vercel.json).
 export default defineNuxtConfig({
   compatibilityDate: "2026-12-01",
   ssr: true,

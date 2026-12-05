@@ -1,47 +1,164 @@
+<div align="center">
+
+<img src="src/assets/logo.png" alt="Switchy logo" width="128" />
+
 # Switchy
 
-A desktop configurator for keyboards running [QMK](https://qmk.fm) firmware. Remap keys and tune RGB lighting with a live preview, in English or Indonesian, without reflashing the keyboard.
+**Make your QMK keyboard yours.**
 
-Built with Tauri 2 (Rust) and React 19 + Tailwind CSS 4.
+A desktop configurator for keyboards running [QMK](https://qmk.fm) firmware.
+Remap keys and tune RGB lighting with a live preview, without reflashing.
+
+[![Latest release](https://img.shields.io/github/v/release/fahmiaf13/switchy-app?style=flat-square&color=fbc04e&labelColor=1e1a14)](https://github.com/fahmiaf13/switchy-app/releases/latest)
+![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-fbc04e?style=flat-square&labelColor=1e1a14)
+![Tauri 2](https://img.shields.io/badge/Tauri-2-fbc04e?style=flat-square&labelColor=1e1a14&logo=tauri)
+[![License: MIT](https://img.shields.io/badge/license-MIT-fbc04e?style=flat-square&labelColor=1e1a14)](LICENSE)
+![React 19](https://img.shields.io/badge/React-19-fbc04e?style=flat-square&labelColor=1e1a14&logo=react)
+
+[Download](#download) · [User guide](#user-guide) · [Troubleshooting](#troubleshooting) · [Development](#development)
+
+</div>
+
+---
+
+## Contents
+
+- [Features](#features)
+- [Download](#download)
+- [Requirements](#requirements)
+- [User guide](#user-guide)
+  - [Connecting a keyboard](#connecting-a-keyboard)
+  - [Keyboard definitions](#keyboard-definitions)
+  - [Keymap](#keymap)
+  - [Lighting](#lighting)
+  - [Backup and restore](#backup-and-restore)
+- [Troubleshooting](#troubleshooting)
+- [Development](#development)
+  - [Project structure](#project-structure)
+  - [Landing page](#landing-page)
+  - [Releasing a new version](#releasing-a-new-version)
+- [Technical notes](#technical-notes)
+- [License](#license)
 
 ## Features
 
-- **Keymap**: edit every layer on your keyboard's real layout (from its definition file) or on a plain row × column grid. Pick keycodes from categories or type any QMK expression, e.g. `LT(1, KC_SPC)`, `MT(MOD_LCTL, KC_A)`, `LSFT(KC_1)`.
-- **Lighting**: brightness, effect, speed and colour for RGB Matrix, RGB Light (underglow), LED Matrix and Backlight, with an animated preview of the effect. The preview mirrors what you type on the real keyboard.
-- **Safe changes**: lighting changes show on the keyboard right away but stay temporary until you click **Save**; they are undone on **Revert**, on disconnect and when you close the app.
-- **Hotplug**: keyboards appear and disappear from the device list as you plug and unplug them.
-- **Macros**: in development (the tab is visible but disabled).
+| | |
+|---|---|
+| ⌨️ **Keymap per layer** | Edit every layer on your keyboard's real layout, or on a plain row × column grid. Pick keycodes from categories or type any QMK expression. |
+| 💡 **Lighting with live preview** | Brightness, effect, speed and colour for RGB Matrix, RGB Light (underglow), LED Matrix and Backlight, with an animated preview that mirrors what you type. |
+| 🛡️ **Safe changes** | Lighting changes show on the keyboard right away but stay temporary until you click **Save**. |
+| 💾 **Backup and restore** | Save a keyboard's keymap, layout options, lighting and macros to a file and load it back later. |
+| 🔌 **Hotplug** | Keyboards appear and disappear from the device list as you plug and unplug them. |
+| 🌏 **English & Indonesian** | Switch the interface language with one click. |
+| 🧪 **Macros** | In development: the tab is visible but disabled for now. |
+
+## Download
+
+Get the latest installer from the **[Releases page](https://github.com/fahmiaf13/switchy-app/releases/latest)**:
+
+| System | File |
+|---|---|
+| Windows 10/11 | `Switchy_<version>_x64-setup.exe` (or the `.msi`) |
+| macOS (Apple Silicon and Intel) | `Switchy_<version>_universal.dmg` |
+
+> [!NOTE]
+> The builds are not code-signed yet, so your system may warn you the first time:
+> - **Windows** (SmartScreen): click **More info → Run anyway**.
+> - **macOS** (Gatekeeper): right-click the app, choose **Open**, then **Open** again.
 
 ## Requirements
 
-- A QMK keyboard whose firmware can be configured live over USB (dynamic keymap over raw HID, protocol v12 / QMK 0.19 or newer), connected with a **USB** cable.
-- To build: [Node.js](https://nodejs.org) 20+, [pnpm](https://pnpm.io), [Rust](https://rustup.rs) (stable) and the [Tauri prerequisites](https://tauri.app/start/prerequisites/) for your OS (on Windows: WebView2 and the MSVC build tools).
+- A **QMK keyboard** whose firmware can be configured live over USB: dynamic keymap over raw HID, protocol v12 (QMK 0.19 or newer).
+- A **USB cable**. Live configuration does not work over Bluetooth or 2.4 GHz.
+
+## User guide
+
+### Connecting a keyboard
+
+1. Plug the keyboard in with a USB cable.
+2. Open Switchy. Compatible keyboards appear in the **Devices** list. If yours is missing, click **Rescan**.
+3. Click **Connect**. The keymap and lighting tabs unlock.
+
+### Keyboard definitions
+
+A definition is a `.json` file, usually provided by the keyboard's maker, that describes its physical layout, layout options and lighting effect names.
+
+- Without a definition, Switchy shows the keymap as a plain row × column grid.
+- Load the definition once and Switchy remembers it for that keyboard (by vendor and product ID).
+
+### Keymap
+
+- Pick a **layer**, click a key, then choose a new keycode from the picker.
+- Or type any QMK expression in the input, for example:
+
+  | Expression | Meaning |
+  |---|---|
+  | `LT(1, KC_SPC)` | Space when tapped, layer 1 while held |
+  | `MT(MOD_LCTL, KC_A)` | A when tapped, Ctrl while held |
+  | `LSFT(KC_1)` | Shift + 1 (`!`) |
+
+- Keymap changes are written to the keyboard immediately.
+
+### Lighting
+
+- Choose an **effect**, then tune **brightness**, **speed** and **colour**. The preview beside the controls animates the effect on your keyboard's layout.
+- Changes are **temporary** until you click **Save**. They are undone when you click **Revert**, disconnect the keyboard or close the app.
+- Typing-reactive effects (Solid Reactive, Splash…) stay dark until keys are pressed, on the keyboard and in the preview. Click keys in the preview to try them.
+
+### Backup and restore
+
+- **Backup** saves the keymap, layout options, lighting and macros of the connected keyboard to a file.
+- **Restore** loads a backup onto a keyboard. Switchy checks that the file belongs to the same keyboard and shows what will be replaced before writing.
+
+## Troubleshooting
+
+<details>
+<summary><b>My keyboard is not listed</b></summary>
+
+- Use a USB cable, not Bluetooth or a 2.4 GHz dongle.
+- Make sure the firmware supports live configuration (dynamic keymap over raw HID).
+- Close other configurator apps that talk to the keyboard at the same time (browser-based configurators, vendor software): their replies can get mixed up.
+- Click **Rescan**.
+
+</details>
+
+<details>
+<summary><b>"Keyboard does not support command"</b></summary>
+
+The firmware uses an older protocol version, or that feature (for example a lighting type or macros) is not compiled into the firmware.
+
+</details>
+
+<details>
+<summary><b>The effect names look wrong or shifted</b></summary>
+
+QMK numbers effects only among those compiled into the firmware, so a definition file can list them differently. Switchy checks how many effects the firmware has and warns when the definition's list does not match.
+
+</details>
+
+<details>
+<summary><b>A lighting effect does nothing</b></summary>
+
+Reactive effects only light up while you type. Press a few keys, or click keys in the preview.
+
+</details>
 
 ## Development
+
+**Prerequisites:** [Node.js](https://nodejs.org) 20+, [pnpm](https://pnpm.io), [Rust](https://rustup.rs) (stable) and the [Tauri prerequisites](https://tauri.app/start/prerequisites/) for your OS (on Windows: WebView2 and the MSVC build tools).
 
 ```sh
 pnpm install
 pnpm tauri dev      # run the app with hot reload
 pnpm test           # unit tests (Vitest)
-pnpm tauri build    # release build and installer in src-tauri/target/release/bundle
+pnpm tauri build    # release build; installers in src-tauri/target/release/bundle
 ```
 
 `pnpm dev` alone starts only the web UI in a browser. It cannot talk to keyboards, because HID access lives in the Rust backend.
 
-### Landing page
+**Built with:** [Tauri 2](https://tauri.app) (Rust, hidapi) · [React 19](https://react.dev) · [Tailwind CSS 4](https://tailwindcss.com) · [Vite](https://vite.dev) · [Vitest](https://vitest.dev) · [Phosphor icons](https://phosphoricons.com) via [Iconify](https://iconify.design)
 
-The website lives in `website/` (Nuxt 4, static) and has its own dependencies. Its hero preview reuses the app's effect simulation (`src/lib/lighting/simulation.ts`) through the `@switchy` alias.
-
-```sh
-cd website
-pnpm install
-pnpm dev            # http://localhost:3000
-pnpm generate       # static build in website/.output/public
-```
-
-`.github/workflows/deploy-website.yml` publishes it to GitHub Pages on every push to `main` that touches it.
-
-## Project structure
+### Project structure
 
 ```
 index.html, splashscreen.html   app and splash windows (Vite entry pages)
@@ -53,7 +170,7 @@ src/
   i18n/                         t() and language switch; en.ts / id.ts texts
   lib/                          logic without UI
     keyboard/                   protocol commands, keycodes, KLE layouts,
-                                definitions, macros
+                                definitions, macros, backups
     lighting/                   effect lists, effect simulation, send queue
                                 and unsaved-change tracking
     format.ts                   small shared formatters
@@ -63,33 +180,55 @@ src/
     keymap/                     keymap tab, keyboard view, keycode picker
     lighting/                   lighting tab, channel cards, effect select,
                                 live preview
+    backup/                     backup and restore controls
     macro/                      macro editor (in development)
 src-tauri/                      Rust backend
   src/hid.rs                    raw HID transport (usage page 0xFF60, usage 0x61)
   src/definitions.rs            saved keyboard definitions (app data folder)
+  src/backup.rs                 reading and writing backup files
   src/settings.rs               app settings such as the language
   src/window.rs                 window sizing and the splash screen
   src/lib.rs                    wires the modules and commands together
   tauri.conf.json               windows, CSP and bundle settings
 tests/                          unit tests (Vitest), one file per module
-website/                        landing page (Nuxt), deployed to GitHub Pages
+website/                        landing page (Nuxt), deployed on Vercel
 .github/workflows/release.yml   Windows + macOS release builds
-.github/workflows/deploy-website.yml  landing page to GitHub Pages
 ```
 
-Imports use the `@/` alias for `src/` (e.g. `@/lib/keyboard/protocol`), set in
-`tsconfig.json` and `vite.config.ts`. Unit tests live in `tests/` and import the
-code the same way.
+Imports use the `@/` alias for `src/` (e.g. `@/lib/keyboard/protocol`), set in `tsconfig.json` and `vite.config.ts`. Unit tests live in `tests/` and import the code the same way.
 
-## Notes
+### Landing page
 
-- **Keyboard definitions**: load your keyboard's definition `.json` (usually provided by its maker) to see its physical layout and the effect names its firmware uses. It is remembered per vendor/product ID.
-- **Effect names**: QMK numbers effects only among those compiled into the firmware. Switchy checks how many effects the firmware has and warns when the definition's list does not match.
-- **Typing-reactive effects** (Solid Reactive, Splash…) stay dark until keys are pressed, both on the keyboard and in the preview.
-- **Icons**: Phosphor icons from [Iconify](https://iconify.design), bundled at build time with `@iconify/tailwind4` (no network needed).
+The website lives in `website/` (Nuxt 4, generated as a static site) and has its own dependencies. Its animated hero keyboard reuses the app's effect simulation (`src/lib/lighting/simulation.ts`) through the `@switchy` alias, and its download button points at the latest GitHub release.
+
+```sh
+cd website
+pnpm install
+pnpm dev            # http://localhost:3000
+pnpm generate       # static build in website/.output/public
+```
+
+**Deploying on Vercel:** import the repository, set **Root Directory** to `website` and keep **"Include files outside the root directory in the Build Step"** enabled (the site imports from `../src`). The build settings come from `website/vercel.json`, which also skips builds when neither the site nor the simulation changed.
+
+### Releasing a new version
+
+1. Bump `version` in `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`.
+2. Commit, then push a matching tag:
+   ```sh
+   git tag v0.1.0
+   git push origin v0.1.0
+   ```
+3. The **Release** workflow runs the tests, builds Windows and macOS installers and attaches them to a **draft** release.
+4. Review the draft on GitHub and click **Publish release**. Only published releases appear on the Releases page and on the website's download button.
+
+## Technical notes
+
+- **Architecture**: the Rust backend is a thin raw HID pipe (list, connect, send 32-byte reports). The configuration protocol, keycodes, layouts and lighting logic live in the TypeScript frontend.
+- **Effect preview**: an in-browser simulation of QMK's `rgb_matrix` animations using the same 8-bit math and timing, so the preview moves like the real keyboard.
+- **Storage**: definitions and settings are saved as files in the app data folder (`%APPDATA%\com.switchy.app` on Windows).
+- **Icons**: Phosphor icons from Iconify, bundled at build time with `@iconify/tailwind4`, so the app works offline.
 - **Security**: the app ships with a strict Content Security Policy (see `tauri.conf.json`); scripts load only from the app itself.
 
-## Troubleshooting
+## License
 
-- **Keyboard not listed**: use a USB cable (live configuration does not work over Bluetooth or 2.4 GHz), make sure the firmware supports live configuration, and close other configurator apps that talk to the keyboard at the same time (browser-based configurators, vendor software), since their replies can get mixed up.
-- **"Keyboard does not support command"**: the firmware uses an older protocol version, or that feature (e.g. a lighting type or macros) is not compiled in.
+Switchy is released under the [MIT License](LICENSE). © 2026 fahmiaf13

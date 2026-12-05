@@ -2,7 +2,9 @@
 name = "switchy"
 version = "0.1.0"
 description = "Switchy - QMK keyboard configurator"
-authors = ["you"]
+authors = ["fahmiaf13"]
+license = "MIT"
+repository = "https://github.com/fahmiaf13/switchy-app"
 edition = "2024"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
