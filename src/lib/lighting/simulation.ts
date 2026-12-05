@@ -233,6 +233,36 @@ const OWN_HUE = new Set([
   "typing_heatmap",
   "digital_rain",
 ]);
+/**
+ * How fast an effect's animation clock runs at `speed`, relative to the timer:
+ * the effect's timing only depends on ms × rate. The preview accumulates
+ * ms × rate frame by frame so that moving the speed slider changes the pace
+ * without the animation jumping to another phase. null = the effect runs in
+ * real time (speed not used, or it follows key presses).
+ */
+export function effectRate(effect: string, speed: number): number | null {
+  const name = ALIASES[effect] ?? effect;
+  const simple = SIMPLE[name];
+  if (simple) return CLOCK_K[simple.clock](speed);
+  switch (name) {
+    case "riverflow":
+      return Math.floor(speed / 8);
+    case "raindrops":
+    case "jellybean_raindrops":
+      return speed + 16;
+    case "starlight":
+    case "starlight_dual_hue":
+    case "starlight_dual_sat":
+      return speed + 5;
+    case "pixel_rain":
+      return 1 / Math.max(16, 2048 - 7 * speed);
+    case "pixel_flow":
+    case "pixel_fractal":
+      return Math.floor((speed + 16) / 16);
+  }
+  return null;
+}
+
 /** Matrix effects whose QMK code never reads the speed setting. */
 const NO_SPEED = new Set(["solid_color", "digital_rain", "typing_heatmap"]);
 /** RGB light effects with fixed colours. */
@@ -254,6 +284,9 @@ export function ignoredSettings(kind: SimKind, effect: string, value: number): {
 // recent triggers backwards and give each LED the colour of its latest one.
 
 const MAX_REPLAY = 1500;
+
+/** Starlight brightness advance per trigger at QMK's default speed (127): interval × (speed / 8) / 256. */
+const STARLIGHT_STEP = (((5 * 256) / (127 + 5)) * Math.floor(127 / 8)) / 256;
 
 /** For each LED, the index of the trigger that last set it (-1 = none yet). */
 function lastTriggers(count: number, ms: number, interval: number, salt: number): number[] {
@@ -343,11 +376,14 @@ export function simulateMatrix(
     case "starlight_dual_hue":
     case "starlight_dual_sat": {
       // Trigger: scale16by8(timer, qadd8(speed, 5)) % 5 == 0. The LED gets the
-      // breathing brightness of that moment (clock speed / 8) and keeps it.
+      // breathing brightness of that moment and keeps it. That brightness is
+      // stepped per trigger at a fixed pace (QMK's pace at the default speed),
+      // so lit stars don't all change when the speed slider moves; on the
+      // keyboard they keep their value too.
       const interval = (5 * 256) / (p.speed + 5);
       const last = lastTriggers(n, ms, interval, 131);
       return last.map((k) => {
-        const t = wrap8((Math.max(0, k) * interval * Math.floor(p.speed / 8)) / 256);
+        const t = wrap8(Math.max(0, k) * STARLIGHT_STEP);
         const v = scale8(abs8(sin8(t) - 128) * 2, base[2]);
         const extra = Math.floor(rand(k, 132) * 31); // random8_max(31)
         if (name === "starlight_dual_hue") return [base[0] + extra, base[1], v];

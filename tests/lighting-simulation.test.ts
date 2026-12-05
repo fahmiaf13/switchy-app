@@ -4,6 +4,7 @@ import {
   ignoredSettings,
   isReactive,
   normaliseEffect,
+  effectRate,
   qmkTime,
   simulateMatrix,
   simulateStrip,
@@ -134,5 +135,14 @@ describe("QMK timing", () => {
     const out = simulateMatrix(LEDS.slice(0, 2), params("alphas_mods"), 0, [], false, { modifiers: [true, false] });
     expect(out[0][0]).toBe(10 + 128);
     expect(out[1][0]).toBe(10);
+  });
+
+  it("reports each effect's clock rate, or null when it runs in real time", () => {
+    expect(effectRate("cycle_all", 128)).toBe(33);
+    expect(effectRate("cycle_pinwheel", 128)).toBe(64);
+    expect(effectRate("riverflow", 128)).toBe(16);
+    expect(effectRate("raindrops", 128)).toBe(144);
+    expect(effectRate("digital_rain", 128)).toBeNull();
+    expect(effectRate("splash", 128)).toBeNull();
   });
 });

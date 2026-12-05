@@ -7,6 +7,7 @@ import {
   SimKind,
   SimParams,
   hsvToRgb,
+  effectRate,
   ignoredSettings,
   isReactive,
   simulateBacklight,
@@ -179,11 +180,31 @@ export function EffectPreview({ kind, keys, params, effectLabel, layer0, bare = 
     pressesRef.current = [];
     lastManualRef.current = -Infinity;
     let frame = 0;
+    // Animation clock that keeps its phase when the speed changes: QMK derives
+    // the effect time from timer × rate, so changing the rate there jumps the
+    // animation; here ms × rate is accumulated frame by frame instead.
+    let phase = 0;
+    let animMs = 0;
+    let lastNow = start;
+    let lastEffect: string | null = null;
 
     const draw = (now: number) => {
       const ms = now - start;
       clockRef.current = ms;
       const p = paramsRef.current;
+
+      const perKey = kind === "rgbMatrix" || kind === "ledMatrix";
+      const rate = perKey ? effectRate(p.effect, p.speed) : null;
+      if (p.effect !== lastEffect) {
+        lastEffect = p.effect;
+        phase = ms * (rate ?? 1); // a new effect starts in step with the timer
+      } else if (rate !== null) {
+        phase += (now - lastNow) * rate;
+      }
+      lastNow = now;
+      if (rate) animMs = phase / rate; // at rate 0 the effect is frozen: keep the last time
+      // Effects that follow key presses or ignore speed run on the real clock.
+      const simMs = rate === null ? ms : animMs;
 
       // Simulated typing for reactive effects, unless the user clicked recently.
       const presses = pressesRef.current.filter((pr) => ms - pr.at < 5000);
@@ -196,8 +217,8 @@ export function EffectPreview({ kind, keys, params, effectLabel, layer0, bare = 
 
       let keyColors: Hsv[];
       let strip: Hsv[] = [];
-      if (kind === "rgbMatrix") keyColors = simulateMatrix(leds, p, ms, presses, false, { modifiers });
-      else if (kind === "ledMatrix") keyColors = simulateMatrix(leds, p, ms, presses, true, { modifiers });
+      if (kind === "rgbMatrix") keyColors = simulateMatrix(leds, p, simMs, presses, false, { modifiers });
+      else if (kind === "ledMatrix") keyColors = simulateMatrix(leds, p, simMs, presses, true, { modifiers });
       else if (kind === "backlight") keyColors = simulateBacklight(leds.length, p, ms);
       else {
         keyColors = leds.map(() => [0, 0, 0]);
